@@ -1170,9 +1170,9 @@
       <!-- Generated Splunk SPL & OpenObserve DataFusion SQL Panel -->
       <div class="panel">
         <div class="panel-title">
-          <span>3. NATURAL LANGUAGE → SPLUNK SPL &amp; OPENOBSERVE DATAFUSION SQL / VRL / SURICATA / STIX 2.1 COMPILER</span>
+          <span>3. NATURAL LANGUAGE → SPLUNK SPL &amp; OPENOBSERVE DATAFUSION SQL / VRL / SURICATA / YARA-L / STIX 2.1 COMPILER</span>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:0.73rem; color:var(--emerald);">✔ 13-Target Multi-Compiler Active</span>
+            <span style="font-size:0.73rem; color:var(--emerald);">✔ 15-Target Multi-Compiler Active</span>
             <button class="btn btn-sm" id="copySplBtn" onclick="copyCurrentSplCode()" style="padding:3px 9px; font-size:0.71rem;">📋 현재 쿼리 복사</button>
           </div>
         </div>
@@ -1189,6 +1189,8 @@
           <button class="spl-tab" onclick="switchSplTab('syslog_ng_conf', this)" style="border-color:var(--emerald); color:var(--emerald);">Sguild IDS `syslog-ng.conf`</button>
           <button class="spl-tab" onclick="switchSplTab('sigma_rule_yaml', this)" style="border-color:#ff66b3; color:#ff99cc;">Sigma 통합 탐지 룰 (YAML)</button>
           <button class="spl-tab" onclick="switchSplTab('suricata_rule', this)" style="border-color:var(--red); color:#ff99b3;">Suricata IPS `.rules`</button>
+          <button class="spl-tab" onclick="switchSplTab('yaral2_rule', this)" style="border-color:var(--amber); color:#ffe066;">Chronicle YARA-L 2.0</button>
+          <button class="spl-tab" onclick="switchSplTab('otel_collector_yaml', this)" style="border-color:var(--emerald); color:#80ffcf;">OpenTelemetry Collector (YAML)</button>
           <button class="spl-tab" onclick="switchSplTab('stix21_json', this)" style="border-color:var(--cyan); color:var(--cyan);">OASIS STIX 2.1 Bundle (JSON)</button>
         </div>
         <div class="spl-code" id="splCodeDisplay">index="main" | timechart span=1h avg(cpu_load_percent) as value</div>
@@ -1217,6 +1219,7 @@
               <span>실시간 5단계 공격 킬체인(Kill-Chain) 상관분석 타임라인</span>
             </div>
             <div id="killChainTimeline" style="display:flex; flex-direction:column; gap:7px; font-size:0.75rem;"></div>
+            <div id="uebaEntityRiskCards" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,184,0,0.22);"></div>
           </div>
         </div>
       </div>
@@ -1225,7 +1228,7 @@
       <div class="bottom-grid">
         <div class="panel">
           <div class="panel-title">
-            <span>5. MULTI-MODEL BENCHMARK &amp; BOOTSTRAPPED 95% CI</span>
+            <span>5. MULTI-MODEL BENCHMARK, BOOTSTRAPPED 95% CI &amp; TUKEY HSD TIERING</span>
             <span style="font-size:0.72rem; color:var(--emerald);">Strict Pre-Split Scaling</span>
           </div>
           <div class="table-scroll-wrap">
@@ -1233,6 +1236,7 @@
               <thead>
                 <tr>
                   <th>모델명 (Model)</th>
+                  <th>Tukey HSD 통계 티어</th>
                   <th>RMSE (95% CI)</th>
                   <th>MAE</th>
                   <th>MAPE (%)</th>
@@ -1921,6 +1925,8 @@
       if (tabKey === 'syslog_ng_conf') return data.secops_topology?.configs?.syslog_ng_conf || '';
       if (tabKey === 'sigma_rule_yaml') return data.causal_sigma?.sigma_rule_yaml || '';
       if (tabKey === 'suricata_rule') return data.secops_kill_chain?.suricata_inline_rule || '';
+      if (tabKey === 'yaral2_rule') return data.secops_kill_chain?.yaral2_rule || '';
+      if (tabKey === 'otel_collector_yaml') return data.secops_kill_chain?.otel_collector_yaml || '';
       if (tabKey === 'stix21_json') return JSON.stringify(data.secops_kill_chain?.stix21_bundle || {}, null, 2);
       return data.spl?.[tabKey] || data.spl?.predict_spl || '';
     }
@@ -2053,15 +2059,18 @@
           `;
         }).join('');
 
-      // 4. v4.0 Shannon Decision Entropy & Financial Cost-Loss Utility Matrix
+      // 4. v4.0/v5.0 Shannon Decision Entropy, Financial Cost-Loss Utility Matrix & Pareto Frontier
       const uq = jev.uncertainty_quantification;
       const cba = jev.cost_benefit_analysis;
+      const pf = jev.pareto_frontier || [];
       const utilEl = document.getElementById('jevUtilityPills');
       if (utilEl && uq && cba) {
+        const paretoCount = pf.filter(p => p.pareto_optimal).length;
         utilEl.innerHTML = `
           <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald); font-weight:700;">💰 순 기대손실 절감액(EV Saved): ${cba.net_expected_value_saved_label} (RODA +${cba.roda_roi_pct}%)</span>
           <span class="stat-pill">미조치 기대 피해액: ₩${Number(cba.unmitigated_expected_loss_krw).toLocaleString()} → SOAR 방어 후: ₩${Number(cba.soar_mitigated_expected_loss_krw).toLocaleString()}</span>
-          <span class="stat-pill">Shannon 엔트로피: ${uq.shannon_entropy_bits} bits (Top1-Top2 마진: ${(uq.top1_top2_margin * 100).toFixed(1)}%p)</span>
+          <span class="stat-pill">Shannon 엔트로피: ${uq.shannon_entropy_bits} bits (마진: ${(uq.top1_top2_margin * 100).toFixed(1)}%p)</span>
+          <span class="stat-pill" style="border-color:var(--purple); color:#dfb3ff;">⚖️ 파레토 최적 대안(Pareto Frontier): ${paretoCount}종 검증 완료</span>
         `;
       }
     }
@@ -2191,6 +2200,18 @@
           </div>
         `).join('');
         document.getElementById('killChainTimeline').innerHTML = stagesHtml;
+
+        const uebaEl = document.getElementById('uebaEntityRiskCards');
+        if (uebaEl && kc.ueba_entity_risk) {
+          uebaEl.innerHTML =
+            `<div style="font-size:0.72rem; font-weight:700; color:var(--cyan); margin-bottom:5px;">🕵️ UEBA 엔티티 행동 위험 스코어링 (Entity Risk Graph):</div>` +
+            kc.ueba_entity_risk.map(u => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; margin-bottom:4px; border-radius:4px; background:rgba(0,240,255,0.06); font-size:0.71rem;">
+                <span><b>${u.entity_id}</b> <span style="color:var(--text-muted);">(${u.entity_type} · ${u.touched_tiers}개 계층)</span></span>
+                <span style="font-weight:700; color:${u.risk_score >= 85 ? 'var(--red)' : 'var(--amber)'};">Risk ${u.risk_score}/100</span>
+              </div>
+            `).join('');
+        }
       }
 
       // SPL & OpenObserve Display
@@ -2242,10 +2263,13 @@
       tbody.innerHTML = '';
       Object.entries(ml_forecast.models).forEach(([mName, mObj]) => {
         const isBest = mName === bestModel;
+        const tierLabel = mObj.statistical_tier || (isBest ? 'Tier 1 (Top Equivalent)' : 'Tier 2');
+        const tierColor = tierLabel.includes('Tier 1') ? 'var(--emerald)' : (tierLabel.includes('Tier 2') ? 'var(--cyan)' : 'var(--text-muted)');
         const tr = document.createElement('tr');
         if (isBest) tr.className = 'selected-row';
         tr.innerHTML = `
           <td>${isBest ? '★ ' : ''}${mName}</td>
+          <td style="color:${tierColor}; font-weight:600;">${tierLabel} <span style="font-size:0.68rem; color:var(--text-muted);">(p=${mObj.paired_p_value ?? 1})</span></td>
           <td>${mObj.rmse} <span style="color:var(--text-muted); font-size:0.71rem;">[${mObj.rmse_95_ci[0]}, ${mObj.rmse_95_ci[1]}]</span></td>
           <td>${mObj.mae}</td>
           <td>${mObj.mape_pct}%</td>
@@ -2317,13 +2341,14 @@
       refreshDialogueMemory();
     }
 
-    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL Decomposition, 2: CUSUM Regime Drift
+    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL Decomposition, 2: CUSUM Regime Drift, 3: SHAP Attribution
 
     function toggleChartDecompositionMode() {
-      chartModeIndex = (chartModeIndex + 1) % 3;
+      chartModeIndex = (chartModeIndex + 1) % 4;
       const btn = document.getElementById('chartModeBtn');
       if (chartModeIndex === 0) btn.innerText = '📊 추세·계절성·잔차(STL) 분해 보기';
       else if (chartModeIndex === 1) btn.innerText = '🌊 CUSUM 레짐 변화점 & 드리프트 보기';
+      else if (chartModeIndex === 2) btn.innerText = '🧬 Shapley(SHAP) 피처 기여도 분석 보기';
       else btn.innerText = '📈 시계열 예측 & Conformal 신뢰구간 보기';
       if (currentResponse) {
         renderForecastChart(currentResponse.ml_forecast, currentResponse.anomaly_detection, currentResponse.jev_judgment);
@@ -2429,6 +2454,35 @@
             plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: '#7aa2c4', maxTicksLimit: 14, font: { size: 10 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
+              y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      if (chartModeIndex === 3 && ml_forecast.shapley_explanation?.attributions) {
+        const atts = ml_forecast.shapley_explanation.attributions;
+        forecastChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: atts.map(a => a.feature),
+            datasets: [
+              {
+                label: `Marginal Shapley (SHAP) 피처 기여도 (Baseline=${ml_forecast.shapley_explanation.baseline_expected_value} → Pred=${ml_forecast.shapley_explanation.terminal_prediction})`,
+                data: atts.map(a => a.shap_value),
+                backgroundColor: atts.map(a => a.shap_value >= 0 ? 'rgba(255, 51, 102, 0.72)' : 'rgba(0, 240, 255, 0.72)'),
+                borderColor: atts.map(a => a.shap_value >= 0 ? '#ff3366' : '#00f0ff'),
+                borderWidth: 1.5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#cfe9ff', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
               y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
             }
           }

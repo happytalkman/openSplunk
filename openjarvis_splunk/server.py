@@ -595,3 +595,64 @@ async def openobserve_bulk_json_ingest(stream: str, records: List[Dict[str, Any]
             }
         ],
     }
+
+
+@app.post("/v1/logs")
+async def otlp_http_logs_ingest(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """OpenTelemetry OTLP/HTTP JSON `/v1/logs` wire-compatible log ingestion endpoint."""
+    lines: List[str] = []
+    for rl in payload.get("resourceLogs", []):
+        for sl in rl.get("scopeLogs", []):
+            for rec in sl.get("logRecords", []):
+                body = rec.get("body", {})
+                if isinstance(body, dict):
+                    val = body.get("stringValue") or body.get("kvlistValue") or str(body)
+                else:
+                    val = str(body)
+                if val:
+                    lines.append(str(val))
+    if not lines and "raw_text" in payload:
+        lines.extend(str(payload["raw_text"]).splitlines())
+    parsed = parse_batch_logs(lines)
+    saved = state_store.save_ingested_logs(parsed) if parsed else 0
+    if saved > 0:
+        await ws_manager.broadcast(
+            {
+                "type": "log_ingested",
+                "source": "otlp_v1_logs",
+                "ingested_count": saved,
+                "events": parsed[:5],
+                "summary": state_store.get_ingested_tier_counts(),
+            }
+        )
+    return {"partialSuccess": {}, "ingested_count": saved}
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+async def prometheus_metrics_exporter() -> str:
+    """Prometheus OpenMetrics `/metrics` scrape endpoint for enterprise observability."""
+    learn = jarvis_agent.learning.get_summary_metrics()
+    cal = state_store.get_jev_calibration_stats()
+    ing = state_store.get_ingested_tier_counts()
+    soar_cnt = len(soar_executor.get_history(limit=100))
+    lines = [
+        "# HELP openjarvis_queries_total Total voice and text predictive queries processed",
+        "# TYPE openjarvis_queries_total counter",
+        f'openjarvis_queries_total {learn.get("total_queries", 0)}',
+        "# HELP openjarvis_avg_latency_ms Average pipeline execution latency in milliseconds",
+        "# TYPE openjarvis_avg_latency_ms gauge",
+        f'openjarvis_avg_latency_ms {learn.get("avg_latency_ms", 0.0)}',
+        "# HELP openjarvis_forecast_rmse Average out-of-sample time-series forecast RMSE",
+        "# TYPE openjarvis_forecast_rmse gauge",
+        f'openjarvis_forecast_rmse {learn.get("avg_forecast_rmse", 0.0)}',
+        "# HELP openjarvis_ingested_logs_total Total 5-tier raw security logs persisted in SQLite WAL",
+        "# TYPE openjarvis_ingested_logs_total counter",
+        f'openjarvis_ingested_logs_total {ing.get("total_ingested", 0)}',
+        "# HELP openjarvis_soar_executions_total Total autonomous SOAR playbooks executed",
+        "# TYPE openjarvis_soar_executions_total counter",
+        f"openjarvis_soar_executions_total {soar_cnt}",
+        "# HELP openjarvis_jev_brier_score Online RLCD Brier calibration score",
+        "# TYPE openjarvis_jev_brier_score gauge",
+        f'openjarvis_jev_brier_score {cal.get("brier_score", 0.0)}',
+    ]
+    return "\n".join(lines) + "\n"

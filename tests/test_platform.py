@@ -77,6 +77,14 @@ def test_ml_forecasting_best_practices() -> None:
     assert len(cps["cusum_series"]) == 48
     assert cps["spectral_snr_db"] > 0
 
+    # 5. v5.0 Tukey HSD Statistical Significance Tiering & Exact Marginal Shapley (SHAP) Attribution
+    assert "tukey_hsd_threshold" in ml and ml["tukey_hsd_threshold"] > 0
+    assert models[selected]["statistical_tier"] == "Tier 1 (Top Equivalent)"
+    assert "tukey_q_stat" in models[selected]
+    shap = ml["shapley_explanation"]
+    assert len(shap["attributions"]) == 8
+    assert "shap_value" in shap["attributions"][0]
+
 
 def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     res = jarvis_agent.process_voice_command(
@@ -102,6 +110,8 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert jev["uncertainty_quantification"]["shannon_entropy_bits"] >= 0.0
     assert jev["cost_benefit_analysis"]["net_expected_value_saved_krw"] > 0
     assert jev["cost_benefit_analysis"]["roda_roi_pct"] > 0
+    assert len(jev["pareto_frontier"]) == 4
+    assert any(p["pareto_optimal"] for p in jev["pareto_frontier"])
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -283,5 +293,36 @@ def test_v3_persistence_ingestor_soar_rollback_and_jev_feedback() -> None:
             [{"message": "Nov 28 07:00:05 sec-onion sguild: pid(1142) Alert Received: 0 1 exploit sec-onion-eth1 {2026-11-28 07:00:05} 1 48999 {ET EXPLOIT} 203.0.113.88 192.168.10.80 6 58112 80"}],
         )
         assert oo_res["code"] == 200 and oo_res["status"][0]["successful"] == 1
+
+        # v5.0 OTLP/HTTP /v1/logs & Prometheus /metrics endpoints
+        from openjarvis_splunk.server import (
+            otlp_http_logs_ingest,
+            prometheus_metrics_exporter,
+        )
+
+        otlp_res = await otlp_http_logs_ingest(
+            {
+                "resourceLogs": [
+                    {
+                        "scopeLogs": [
+                            {
+                                "logRecords": [
+                                    {
+                                        "body": {
+                                            "stringValue": "Nov 28 08:30:00 ubuntu-web-dmz-01 sshd[19482]: Failed password for invalid user root from 198.51.100.44 port 54918 ssh2"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        )
+        assert otlp_res["ingested_count"] == 1
+
+        prom_text = await prometheus_metrics_exporter()
+        assert "openjarvis_queries_total" in prom_text
+        assert "openjarvis_ingested_logs_total" in prom_text
 
     _run_coro_sync(_verify_async_handlers())

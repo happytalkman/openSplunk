@@ -2,7 +2,7 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v4.0.0 ("Apex Sentinel Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
+- **문서 버전**: v5.0.0 ("Autonomous Cyber-Defense Singularity Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
 - **작성일**: 2026-11-28
 - **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
@@ -196,6 +196,11 @@ flowchart TD
    * 조치 확률 분포의 Shannon 엔트로피($H(A)$ bits), Top-1 vs Top-2 결정 마진, 미조치 시 기대 피해액(KRW) 대비 SOAR 자동 방어 집행 시 **순 기대손실 예방액(Net EV Saved KRW)** 및 **방어 투자수익률(RODA ROI %)**을 정량화합니다.
 4. **OASIS STIX 2.1 위협 인텔리전스 번들 & 동적 Suricata IPS `.rules` 합성 & 표준 인제스트 호환 (`POST /services/collector/event`, `POST /api/default/{stream}/_json`, `GET /api/secops/stix`)**:
    * 상관분석된 공격자 IP와 MITRE ATT&CK 기법에 맞춰 즉시 배포 가능한 Suricata 인라인 `drop ip` 시그니처와 OASIS STIX 2.1 JSON 번들을 자동 생성하며, 실제 Splunk Universal Forwarder HEC 및 OpenObserve Bulk JSON 와이어 프로토콜 인제스트를 수용합니다.
+5. **v5.0 "Autonomous Cyber-Defense Singularity Edition" 고도화**:
+   * **Tukey HSD 통계적 유의성 티어링 (`statistical_tier`, `tukey_q_stat`, `paired_p_value`)**: 5종 시계열 예측 모델 간 Studentized Range $q$-통계량과 쌍대 $p$-값을 검정하여 최우수 동등 그룹(`Tier 1 (Top Equivalent)`)을 판별합니다.
+   * **Exact Marginal Shapley (SHAP) 로컬 피처 기여도 (`shapley_explanation`)**: 예측 호라이즌에 대해 16개 시계열 피처 각각의 상향(`UPWARD_PUSH`) 및 하향(`DOWNWARD_PULL`) 기여도를 계산하고 4번째 차트 뷰(**`🧬 Shapley(SHAP) 피처 기여도 분석 보기`**)로 시각화합니다.
+   * **Jev 다목적 파레토 프론티어 (`pareto_frontier`)**: 모든 후보 조치에 대해 위험 감소율(`%`), 집행 비용(KRW), 지연 영향(`ms`), 순 기대가치(Net EV)를 다목적 파레토 최적성으로 평가합니다.
+   * **UEBA 엔티티 행동 위험 그래프 (`ueba_entity_risk`), Google Chronicle YARA-L 2.0 탐지 룰, OpenTelemetry Collector (`POST /v1/logs`), Prometheus OpenMetrics (`GET /metrics`)**: 15-타겟 멀티 컴파일러와 표준 옵저버빌리티 프로토콜을 완비합니다.
 
 ---
 

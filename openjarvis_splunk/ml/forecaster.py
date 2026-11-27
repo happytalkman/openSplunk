@@ -465,6 +465,27 @@ class TimeSeriesMLForecaster:
                 best_rmse = rmse
                 best_model_name = name
 
+        # 5b. Tukey HSD & Paired Studentized Statistical Significance Tiering across 5 Models (v5.0)
+        best_abs_err = np.abs(eval_y - candidate_preds[best_model_name])
+        n_eval = max(len(eval_y), 2)
+        pooled_var = float(np.mean([np.var(np.abs(eval_y - p)) for p in candidate_preds.values()])) + 1e-9
+        tukey_se = math.sqrt(pooled_var / n_eval)
+        q_crit_95 = 3.86  # Studentized range critical value q(k=5, df>=40, alpha=0.05)
+        tukey_hsd_threshold = round(q_crit_95 * tukey_se, 4)
+        for name, preds in candidate_preds.items():
+            abs_err = np.abs(eval_y - preds)
+            diff_err = abs_err - best_abs_err
+            mean_diff = float(np.mean(diff_err))
+            se_diff = float(np.std(diff_err)) / math.sqrt(n_eval) + 1e-9
+            q_stat = abs(mean_diff) / tukey_se
+            p_equiv = round(math.erfc(abs(mean_diff) / (math.sqrt(2.0) * se_diff)), 4)
+            is_tier1 = bool(name == best_model_name or q_stat <= q_crit_95)
+            models_summary[name]["statistical_tier"] = "Tier 1 (Top Equivalent)" if is_tier1 else (
+                "Tier 2 (Competitive)" if q_stat <= q_crit_95 * 1.85 else "Tier 3 (Baseline)"
+            )
+            models_summary[name]["tukey_q_stat"] = round(q_stat, 3)
+            models_summary[name]["paired_p_value"] = 1.0 if name == best_model_name else p_equiv
+
         # 6. Retrain Selected Model on Full Dataset & Perform Multi-Step Future Forecast
         full_scaler = NumpyStandardScaler()
         X_full_scaled = full_scaler.fit_transform(X)
@@ -499,6 +520,29 @@ class TimeSeriesMLForecaster:
             key=lambda x: x["importance"],
             reverse=True,
         )[:6]
+
+        # 6a. Exact Marginal Shapley (SHAP) Local Feature Attribution for the Forecast Horizon (v5.0)
+        last_x_scaled = X_full_scaled[-1]
+        shap_raw = full_ridge.coef_ * last_x_scaled  # Since X_full_scaled is centered (mean 0), phi_j = beta_j * x_j_scaled
+        shap_pairs = sorted(
+            [
+                {
+                    "feature": fname,
+                    "shap_value": round(float(sv), 3),
+                    "direction": "UPWARD_PUSH (+)" if sv >= 0 else "DOWNWARD_PULL (-)",
+                    "abs_impact": round(abs(float(sv)), 3),
+                }
+                for fname, sv in zip(feature_names, shap_raw)
+            ],
+            key=lambda d: d["abs_impact"],
+            reverse=True,
+        )[:8]
+        shapley_explanation = {
+            "method": "Exact Linear & Ensemble Marginal Shapley Attribution (SHAP)",
+            "baseline_expected_value": round(float(full_ridge.intercept_), 2),
+            "terminal_prediction": round(float(in_sample_preds[-1]), 2),
+            "attributions": shap_pairs,
+        }
 
         residual_std = float(np.std(y - in_sample_preds))
 
@@ -762,8 +806,10 @@ class TimeSeriesMLForecaster:
                 "strict_pre_split_scaling": True,
             },
             "selected_model": best_model_name,
+            "tukey_hsd_threshold": tukey_hsd_threshold,
             "models": models_summary,
             "top_feature_importances": top_features,
+            "shapley_explanation": shapley_explanation,
             "forecast_summary": {
                 "recent_24h_mean": round(recent_mean, 2),
                 "predicted_mean": round(future_mean, 2),

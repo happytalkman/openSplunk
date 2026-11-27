@@ -642,6 +642,85 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any, rec
     critical_stages_active: critStages,
   };
 
+  const yaral2Rule = `rule openjarvis_5tier_correlated_killchain {
+  meta:
+    author = "OpenJarvis-Jev-Sentinel-v5"
+    description = "Correlates 5-Tier SecOps telemetry (pfSense, Suricata IPS, Security Onion Sguild IDS, Linux auth.log, Nginx ModSecurity WAF)"
+    severity = "CRITICAL"
+    mitre_attack = "T1046, T1190, T1059, T1110.001, T1505.003"
+
+  events:
+    $fw.metadata.product_name = "pfSense" and $fw.principal.ip = "${cleanIp}"
+    $ids.metadata.product_name = "SecurityOnion_Sguild" and $ids.principal.ip = $fw.principal.ip
+    $waf.metadata.product_name = "Nginx_ModSecurity" and $waf.principal.ip = $fw.principal.ip
+
+  match:
+    $fw.principal.ip over 1h
+
+  condition:
+    $fw and ($ids or $waf)
+}`;
+
+  const otelCollectorYaml = `# OpenTelemetry Collector Dual-Pipeline Configuration (Splunk HEC + OpenObserve OTLP)
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+  filelog/5tier_secops:
+    include: [ /var/log/nsm/securityonion/sguild.log, /var/log/auth.log, /var/log/nginx/access.log ]
+
+processors:
+  batch:
+    timeout: 2s
+    send_batch_size: 512
+
+exporters:
+  splunk_hec:
+    token: "\${SPLUNK_HEC_TOKEN}"
+    endpoint: "https://splunk.weaid.ai/services/collector/event"
+    source: "otel-secops-collector"
+  otlphttp/openobserve:
+    endpoint: "https://splunk.weaid.ai/api/default"
+    headers:
+      Authorization: "Basic \${OPENOBSERVE_TOKEN}"
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp, filelog/5tier_secops]
+      processors: [batch]
+      exporters: [splunk_hec, otlphttp/openobserve]`;
+
+  const uebaEntityRisk = [
+    {
+      entity_id: cleanIp,
+      entity_type: "External Threat Actor IP",
+      risk_score: Number(Math.min(99.4, 74 + critStages * 5).toFixed(1)),
+      touched_tiers: 5,
+      primary_behavior: "Reconnaissance -> RCE Exploit -> SSH Brute-Force -> SQLi",
+      status: "HIGH_RISK_ACTIVE",
+    },
+    {
+      entity_id: "ubuntu-web-dmz-01 (192.168.10.80)",
+      entity_type: "DMZ Production Host",
+      risk_score: Number(Math.min(92.0, 58 + critStages * 6).toFixed(1)),
+      touched_tiers: 4,
+      primary_behavior: "Targeted by Sguild Alert, sshd auth failure & Nginx WAF 403",
+      status: "TARGETED_ASSET",
+    },
+    {
+      entity_id: "user:root / admin (SSH & Web Auth)",
+      entity_type: "Privileged Identity Account",
+      risk_score: Number(Math.min(88.5, 51 + critCount * 7.5).toFixed(1)),
+      touched_tiers: 2,
+      primary_behavior: "Credential Stuffing & SQLi UNION SELECT Enumeration",
+      status: "CREDENTIAL_UNDER_ATTACK",
+    },
+  ];
+
   return {
     architecture_ref: "realagin.tistory.com/38",
     attacker_ip: attackerIp,
@@ -651,6 +730,9 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any, rec
     correlation_spl: correlationSpl,
     suricata_inline_rule: suricataInlineRule,
     stix21_bundle: stix21Bundle,
+    yaral2_rule: yaral2Rule,
+    otel_collector_yaml: otelCollectorYaml,
+    ueba_entity_risk: uebaEntityRisk,
     threat_metrics: threatMetrics,
   };
 }

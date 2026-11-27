@@ -904,6 +904,67 @@ export class SentinelStateDO extends DurableObject<Env> {
         });
       }
 
+      if (method === "POST" && path === "/v1/logs") {
+        const body: any = await request.json();
+        const lines: string[] = [];
+        for (const rl of body?.resourceLogs || []) {
+          for (const sl of rl?.scopeLogs || []) {
+            for (const rec of sl?.logRecords || []) {
+              const b = rec?.body;
+              const val = typeof b === "object" && b !== null ? b.stringValue || JSON.stringify(b) : String(b || "");
+              if (val) lines.push(val);
+            }
+          }
+        }
+        if (!lines.length && typeof body?.raw_text === "string") {
+          lines.push(...body.raw_text.split(/\r?\n/));
+        }
+        const parsed = parseBatchLogs(lines, null);
+        const saved = parsed.length ? this.saveIngestedLogs(parsed) : 0;
+        if (saved > 0) {
+          this.broadcast({
+            type: "log_ingested",
+            source: "otlp_v1_logs",
+            ingested_count: saved,
+            events: parsed.slice(0, 5),
+            summary: this.getIngestedTierCounts(),
+          });
+        }
+        return jsonResponse({ partialSuccess: {}, ingested_count: saved });
+      }
+
+      if (method === "GET" && path === "/metrics") {
+        const learn = this.getLearningSummary();
+        const cal = this.getJevCalibrationStats();
+        const ing = this.getIngestedTierCounts();
+        const soarCnt = this.loadSoarHistory(100).length;
+        const promText =
+          [
+            "# HELP openjarvis_queries_total Total voice and text predictive queries processed",
+            "# TYPE openjarvis_queries_total counter",
+            `openjarvis_queries_total ${learn.total_queries}`,
+            "# HELP openjarvis_avg_latency_ms Average pipeline execution latency in milliseconds",
+            "# TYPE openjarvis_avg_latency_ms gauge",
+            `openjarvis_avg_latency_ms ${learn.avg_latency_ms}`,
+            "# HELP openjarvis_forecast_rmse Average out-of-sample time-series forecast RMSE",
+            "# TYPE openjarvis_forecast_rmse gauge",
+            `openjarvis_forecast_rmse ${learn.avg_forecast_rmse}`,
+            "# HELP openjarvis_ingested_logs_total Total 5-tier raw security logs persisted in SQLite WAL",
+            "# TYPE openjarvis_ingested_logs_total counter",
+            `openjarvis_ingested_logs_total ${ing.total_ingested}`,
+            "# HELP openjarvis_soar_executions_total Total autonomous SOAR playbooks executed",
+            "# TYPE openjarvis_soar_executions_total counter",
+            `openjarvis_soar_executions_total ${soarCnt}`,
+            "# HELP openjarvis_jev_brier_score Online RLCD Brier calibration score",
+            "# TYPE openjarvis_jev_brier_score gauge",
+            `openjarvis_jev_brier_score ${cal.brier_score}`,
+          ].join("\n") + "\n";
+        return new Response(promText, {
+          status: 200,
+          headers: { "Content-Type": "text/plain; version=0.0.4; charset=utf-8", ...CORS_HEADERS },
+        });
+      }
+
       return jsonResponse({ detail: "Endpoint not found" }, 404);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -922,7 +983,9 @@ export default {
     if (
       url.pathname.startsWith("/api/") ||
       url.pathname === "/ws/telemetry" ||
-      url.pathname === "/services/collector/event"
+      url.pathname === "/services/collector/event" ||
+      url.pathname === "/v1/logs" ||
+      url.pathname === "/metrics"
     ) {
       const id = env.SENTINEL_STATE.idFromName("global-sentinel-v3");
       const stub = env.SENTINEL_STATE.get(id);

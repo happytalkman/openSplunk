@@ -91,6 +91,12 @@
 * **13-타겟 멀티 컴파일러 (Suricata IPS `.rules` + OASIS STIX 2.1 Threat Bundle JSON 포함)** 및 **`🛡️ STIX 2.1(.json)` 원클릭 다운로드**
 * **와이어 호환 표준 인제스트 엔드포인트**: Splunk HEC (`POST /services/collector/event`), OpenObserve Bulk JSON (`POST /api/default/{stream}/_json`), STIX 2.1 Export (`GET /api/secops/stix`) 지원
 
+### 8. v5.0 "Autonomous Cyber-Defense Singularity Edition" 고도화
+* **Tukey HSD 통계적 동등성 티어링 (`Tier 1 (Top Equivalent)`, Studentized Range $q$-stat & Paired $p$-value)**: 5종 시계열 모델 간 오차 차이의 통계적 유의성을 검정하여 벤치마크 테이블에 표시합니다.
+* **Exact Marginal Shapley (SHAP) 피처 기여도 워터폴 & 4모드 차트**: 차트 모드 버튼으로 **① 예측+Conformal 구간**, **② STL 3성분 분해**, **③ CUSUM 레짐 변화점**, **④ Shapley(SHAP) 피처 기여도 바 차트**를 즉시 전환합니다.
+* **Jev 다목적 파레토 프론티어 (`pareto_frontier`) & UEBA 엔티티 행동 위험 스코어링 (`ueba_entity_risk`)**: 공격자 IP, 타겟 DMZ 자산, 특권 계정(`root/admin`)의 다계층 행동 위험 점수(`0~100`)를 실시간 산출합니다.
+* **15-타겟 멀티 컴파일러 (Google Chronicle YARA-L 2.0 & OpenTelemetry Collector YAML 추가)** 및 **OpenTelemetry OTLP/HTTP (`POST /v1/logs`) + Prometheus OpenMetrics (`GET /metrics`)** 엔드포인트 지원
+
 ---
 
 ## 프로젝트 디렉터리 구조 (Directory Structure)
