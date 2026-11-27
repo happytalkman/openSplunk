@@ -308,8 +308,43 @@ class JevJudgmentEngine:
             "mitigated_peak": round(max(mitigated_curve), 2) if mitigated_curve else round(pred_peak * 0.72, 2),
         }
 
+        # =================================================================
+        # 5. SHANNON DECISION ENTROPY & EXPECTED COST-LOSS UTILITY MATRIX (v4.0)
+        # =================================================================
+        prob_vals = sorted([float(v) for v in action_probs.values()], reverse=True)
+        shannon_entropy = -sum(p * math.log2(max(p, 1e-12)) for p in prob_vals)
+        max_entropy = math.log2(max(len(prob_vals), 2))
+        norm_entropy = round(shannon_entropy / max_entropy, 4)
+        top1_top2_margin = round(prob_vals[0] - (prob_vals[1] if len(prob_vals) > 1 else 0.0), 4)
+
+        unmitigated_loss_krw = int(round(p_sla_breach * 52_000_000 + crit_anom * 11_500_000 + cal_score * 1_800_000))
+        mitigated_loss_krw = int(round(post_sla_prob * 52_000_000 + 950_000))
+        ev_saved_krw = max(0, unmitigated_loss_krw - mitigated_loss_krw)
+        roda_roi_pct = round((ev_saved_krw / 950_000.0) * 100.0, 1)
+
+        uncertainty_quantification = {
+            "shannon_entropy_bits": round(shannon_entropy, 4),
+            "normalized_entropy": norm_entropy,
+            "top1_top2_margin": top1_top2_margin,
+            "epistemic_uncertainty_state": "LOW_UNCERTAINTY_HIGH_CONVICTION" if norm_entropy < 0.68 else "MODERATE_EXPLORATION",
+        }
+
+        cost_benefit_analysis = {
+            "unmitigated_expected_loss_krw": unmitigated_loss_krw,
+            "soar_mitigated_expected_loss_krw": mitigated_loss_krw,
+            "net_expected_value_saved_krw": ev_saved_krw,
+            "net_expected_value_saved_label": f"₩{ev_saved_krw:,} 손실 예방",
+            "action_execution_cost_krw": 950_000,
+            "roda_roi_pct": roda_roi_pct,
+            "rationale_kr": (
+                f"Jev 의사결정 엔트로피 {shannon_entropy:.2f} bits (마진 {top1_top2_margin*100:.1f}%p) 기준으로 "
+                f"'{best_action_key}' 자동 방어 집행 시 기대 피해액을 ₩{unmitigated_loss_krw:,}에서 ₩{mitigated_loss_krw:,}로 줄여 "
+                f"순 기대가치(EV) ₩{ev_saved_krw:,} (RODA +{roda_roi_pct}%)를 절감합니다."
+            ),
+        }
+
         return {
-            "engine": "TypeSafe-Jev-SystemOne-RLCD" if self.typesafe_api_key else "OpenJarvis-Jev-RLCD-Calibrated-Engine",
+            "engine": "TypeSafe-Jev-SystemOne-RLCD-v4" if self.typesafe_api_key else "OpenJarvis-Jev-RLCD-Calibrated-Engine-v4",
             "latency_ms": eval_ms,
             "policy_execution_tier": policy_tier,
             "choices": choices,
@@ -317,4 +352,6 @@ class JevJudgmentEngine:
             "nouls": nouls,
             "calibration": calibration_stats,
             "counterfactual_simulation": counterfactual_simulation,
+            "uncertainty_quantification": uncertainty_quantification,
+            "cost_benefit_analysis": cost_benefit_analysis,
         }

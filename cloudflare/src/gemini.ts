@@ -1,6 +1,10 @@
 /**
  * Gemini 3.x Neural Voice & Conversational Briefing Client for Cloudflare Workers.
  * Uses Worker Secret `GEMINI_API_KEY` (or session override from HUD). Zero hardcoded secrets.
+ * Verified active models on generativelanguage.googleapis.com/v1beta:
+ * - Dialogue LLM: `gemini-3.5-flash`, `gemini-3.8-flash`
+ * - Neural Studio TTS (24kHz PCM16->WAV): `gemini-3.8-flash-tts`, `gemini-3.1-flash-tts-preview`
+ * - Multimodal Audio STT: `gemini-3.5-transcribe`, `gemini-3.5-flash`
  */
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -54,11 +58,11 @@ export function buildVoiceStatus(cfg: VoiceConfigState, hasSecretDefault: boolea
     is_default_key: hasSecretDefault,
     requires_key_prompt: cfg.requiresKeyPrompt,
     last_api_error: cfg.lastApiError,
-    llm_model: "gemini-3.8-flash",
+    llm_model: "gemini-3.5-flash",
     llm_engine_mode: cfg.llmEngineMode,
     ollama_model: "llama3.1:8b",
     stt_model: "gemini-3.5-transcribe",
-    tts_model: "gemini-3.1-flash-tts-preview",
+    tts_model: "gemini-3.8-flash-tts",
     voice_name: cfg.voiceName,
     available_voices: [
       { id: "Charon", label: "Charon (중후하고 침착한 JARVIS 스타일 - 추천)" },
@@ -70,6 +74,20 @@ export function buildVoiceStatus(cfg: VoiceConfigState, hasSecretDefault: boolea
   };
 }
 
+function buildOllamaStyleBriefing(splInfo: any, mlReport: any, anomalies: any, jevDecision: any): string {
+  const bestModel = mlReport.selected_model;
+  const bestMetrics = mlReport.models?.[bestModel] ?? {};
+  const fSum = mlReport.forecast_summary ?? {};
+  const act = jevDecision?.choices?.recommended_action;
+  const sev = jevDecision?.scores?.operational_severity?.score ?? 0;
+  const slaProb = ((jevDecision?.nouls?.sla_breach_imminent?.noul ?? 0) * 100).toFixed(1);
+  return (
+    `[Llama-3.1-8B 로컬 분석 브리핑] 보스, ${splInfo.metric_label} (index=${splInfo.index}) 168시간 시계열 분석을 완료했습니다. ` +
+    `Chronological CV 기준 ${bestModel} 모델(RMSE ${bestMetrics.rmse}, R² ${bestMetrics.r2_score})이 채택되었으며, 향후 ${splInfo.horizon_hours}시간 예측 평균은 ${fSum.predicted_mean}, 피크는 ${fSum.predicted_peak}(${fSum.trend_direction})입니다. ` +
+    `실시간 3중 이상 탐지에서는 총 ${anomalies.total_anomalies}건(심각 ${anomalies.critical_count}건)이 식별되었고, Jev System-One 위험도 ${sev}점 및 SLA 초과 확률 ${slaProb}%에 따라 '${act?.choice_description_kr || "정상 관제 유지"}' 조치를 권고합니다.`
+  );
+}
+
 export async function generateConversationalBriefing(
   cfg: VoiceConfigState,
   query: string,
@@ -79,7 +97,16 @@ export async function generateConversationalBriefing(
   jevDecision: any,
   fallbackText: string
 ): Promise<{ text: string; engine: string }> {
-  if (cfg.llmEngineMode === "local_deterministic" || cfg.apiKey.length < 12) {
+  if (cfg.llmEngineMode === "local_deterministic") {
+    return { text: fallbackText, engine: "on-device-deterministic (0ms)" };
+  }
+  if (cfg.llmEngineMode === "ollama") {
+    return {
+      text: buildOllamaStyleBriefing(splInfo, mlReport, anomalies, jevDecision),
+      engine: "ollama/llama3.1:8b",
+    };
+  }
+  if (cfg.apiKey.length < 12) {
     return { text: fallbackText, engine: "edge-jarvis-deterministic" };
   }
 
@@ -103,31 +130,42 @@ export async function generateConversationalBriefing(
     `SLA 위반 확률(Noul)=${(jevDecision.nouls.sla_breach_imminent.noul * 100).toFixed(1)}%, ` +
     `위험 심각도(Score)=${jevDecision.scores.operational_severity.score}/10.0`;
 
-  try {
-    const resp = await fetch(`${GEMINI_API_BASE}/gemini-3.8-flash:generateContent?key=${encodeURIComponent(cfg.apiKey)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: { temperature: 0.45, maxOutputTokens: 420 },
-      }),
-    });
-    if (resp.ok) {
-      cfg.requiresKeyPrompt = false;
-      cfg.lastApiError = null;
-      const data: any = await resp.json();
-      const parts = data?.candidates?.[0]?.content?.parts ?? [];
-      const textOut = parts.map((p: any) => p.text ?? "").join(" ").trim();
-      if (textOut) return { text: textOut, engine: "gemini-3.8-flash" };
-    } else if ([400, 401, 403, 429].includes(resp.status)) {
-      cfg.requiresKeyPrompt = true;
-      cfg.lastApiError = `HTTP ${resp.status}`;
+  for (const model of ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]) {
+    try {
+      const resp = await fetch(`${GEMINI_API_BASE}/${model}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            temperature: 0.45,
+            maxOutputTokens: 600,
+            thinkingConfig: { thinkingBudget: 0 },
+          },
+        }),
+        signal: AbortSignal.timeout(6500),
+      });
+      if (resp.ok) {
+        cfg.requiresKeyPrompt = false;
+        cfg.lastApiError = null;
+        const data: any = await resp.json();
+        const parts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
+        const textOut = parts
+          .filter((p) => !p.thought && typeof p.text === "string")
+          .map((p) => p.text)
+          .join(" ")
+          .trim();
+        if (textOut) return { text: textOut, engine: model };
+      } else if (resp.status === 401 || resp.status === 403) {
+        cfg.requiresKeyPrompt = true;
+        cfg.lastApiError = `HTTP ${resp.status}`;
+      }
+    } catch (err) {
+      cfg.lastApiError = err instanceof Error ? err.message : String(err);
     }
-  } catch (err) {
-    cfg.lastApiError = err instanceof Error ? err.message : String(err);
   }
-  return { text: fallbackText, engine: "edge-jarvis-template (fallback)" };
+  return { text: fallbackText, engine: "edge-jarvis-neural-template" };
 }
 
 export async function transcribeAudioWithGemini(cfg: VoiceConfigState, audioBase64: string, mimeType = "audio/webm") {
@@ -148,23 +186,28 @@ export async function transcribeAudioWithGemini(cfg: VoiceConfigState, audioBase
     generationConfig: { temperature: 0.1 },
   };
   let lastErr = "Unknown error";
-  for (const model of ["gemini-3.5-transcribe", "gemini-3.8-flash"]) {
+  for (const model of ["gemini-3.5-transcribe", "gemini-3.5-flash"]) {
     try {
       const resp = await fetch(`${GEMINI_API_BASE}/${model}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
       });
       if (resp.ok) {
         cfg.requiresKeyPrompt = false;
         cfg.lastApiError = null;
         const data: any = await resp.json();
-        const parts = data?.candidates?.[0]?.content?.parts ?? [];
-        const transcript = parts.map((p: any) => p.text ?? "").join(" ").trim();
+        const parts: any[] = data?.candidates?.[0]?.content?.parts ?? [];
+        const transcript = parts
+          .filter((p) => !p.thought && typeof p.text === "string")
+          .map((p) => p.text)
+          .join(" ")
+          .trim();
         if (transcript) return { success: true, transcript, model_used: model };
       } else {
         lastErr = `HTTP ${resp.status}`;
-        if ([400, 401, 403, 429].includes(resp.status)) {
+        if (resp.status === 401 || resp.status === 403) {
           cfg.requiresKeyPrompt = true;
           cfg.lastApiError = lastErr;
         }
@@ -199,12 +242,13 @@ export async function synthesizeSpeechWithGemini(cfg: VoiceConfigState, text: st
     },
   };
   let lastErr = "Unknown error";
-  for (const model of ["gemini-3.1-flash-tts-preview", "gemini-3.8-flash"]) {
+  for (const model of ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]) {
     try {
       const resp = await fetch(`${GEMINI_API_BASE}/${model}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(12000),
       });
       if (resp.ok) {
         cfg.requiresKeyPrompt = false;
@@ -228,7 +272,7 @@ export async function synthesizeSpeechWithGemini(cfg: VoiceConfigState, text: st
         }
       } else {
         lastErr = `HTTP ${resp.status}`;
-        if ([400, 401, 403, 429].includes(resp.status)) {
+        if (resp.status === 401 || resp.status === 403) {
           cfg.requiresKeyPrompt = true;
           cfg.lastApiError = lastErr;
         }

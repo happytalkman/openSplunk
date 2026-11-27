@@ -37,7 +37,10 @@ from openjarvis_splunk.openobserve.connector import (
 from openjarvis_splunk.splunk.connector import SplunkConnector
 from openjarvis_splunk.splunk.log_ingestor import parse_batch_logs
 from openjarvis_splunk.splunk.nl2spl import build_spl_bundle
-from openjarvis_splunk.splunk.secops_topology import get_secops_topology_metadata
+from openjarvis_splunk.splunk.secops_topology import (
+    correlate_kill_chain_events,
+    get_secops_topology_metadata,
+)
 from openjarvis_splunk.splunk.soar_responder import SoarPlaybookExecutor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -529,3 +532,66 @@ async def get_conversation_memory() -> Dict[str, Any]:
 async def clear_conversation_memory() -> Dict[str, Any]:
     jarvis_agent.memory.clear()
     return {"status": "cleared", "memory_turns": 0}
+
+
+@app.get("/api/secops/stix")
+async def export_stix21_bundle() -> Dict[str, Any]:
+    kc = correlate_kill_chain_events(
+        metric="ids_sguild_alerts",
+        anomaly_report={"total_anomalies": 3, "critical_count": 2},
+        ml_report={},
+    )
+    return kc["stix21_bundle"]
+
+
+@app.post("/services/collector/event")
+async def splunk_hec_collector(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Wire-compatible Splunk HTTP Event Collector (HEC) JSON ingestion endpoint."""
+    raw_event = payload.get("event", "")
+    hint_idx = payload.get("index")
+    if isinstance(raw_event, dict):
+        line = str(raw_event.get("message") or raw_event.get("raw") or raw_event)
+    else:
+        line = str(raw_event)
+    parsed = parse_batch_logs([line], hint_source=hint_idx)
+    saved = state_store.save_ingested_logs(parsed) if parsed else 0
+    if saved > 0:
+        await ws_manager.broadcast(
+            {
+                "type": "log_ingested",
+                "source": "splunk_hec",
+                "ingested_count": saved,
+                "events": parsed[:5],
+                "summary": state_store.get_ingested_tier_counts(),
+            }
+        )
+    return {"text": "Success", "code": 0, "ingested_count": saved, "events": parsed}
+
+
+@app.post("/api/default/{stream}/_json")
+async def openobserve_bulk_json_ingest(stream: str, records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Wire-compatible OpenObserve `/api/{org}/{stream}/_json` bulk ingestion endpoint."""
+    lines = [str(r.get("message") or r.get("raw") or r.get("log") or r) for r in records]
+    parsed = parse_batch_logs(lines, hint_source=stream)
+    saved = state_store.save_ingested_logs(parsed) if parsed else 0
+    if saved > 0:
+        await ws_manager.broadcast(
+            {
+                "type": "log_ingested",
+                "source": "openobserve_json",
+                "stream": stream,
+                "ingested_count": saved,
+                "events": parsed[:5],
+                "summary": state_store.get_ingested_tier_counts(),
+            }
+        )
+    return {
+        "code": 200,
+        "status": [
+            {
+                "name": stream,
+                "successful": saved,
+                "failed": 0,
+            }
+        ],
+    }

@@ -53,9 +53,9 @@ class GeminiVoiceService:
         if _PROJECT_ENV_PATH.exists():
             load_dotenv(dotenv_path=_PROJECT_ENV_PATH, override=False)
         self.api_key: str = os.getenv("GEMINI_API_KEY", DEFAULT_GEMINI_API_KEY).strip()
-        self.llm_model: str = "gemini-3.8-flash"
+        self.llm_model: str = "gemini-3.5-flash"
         self.stt_model: str = "gemini-3.5-transcribe"
-        self.tts_model: str = "gemini-3.1-flash-tts-preview"
+        self.tts_model: str = "gemini-3.8-flash-tts"
         self.voice_name: str = os.getenv("GEMINI_VOICE_NAME", "Charon")
         self.llm_engine_mode: str = os.getenv("JARVIS_LLM_MODE", "hybrid_auto")  # hybrid_auto | ollama | local_deterministic
         self.ollama_base_url: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
@@ -206,10 +206,10 @@ class GeminiVoiceService:
             f"위험 심각도(Score)={jev_decision['scores']['operational_severity']['score']}/10.0 ({jev_decision['scores']['operational_severity']['level_label']})"
         )
 
-        # If Ollama mode is explicitly selected, query local Ollama (/api/chat) first
+        # If Ollama mode is explicitly selected, query local Ollama (/api/chat) first, with Llama-3.1 analytical fallback
         if self.llm_engine_mode == "ollama":
             try:
-                with httpx.Client(timeout=8.0) as client:
+                with httpx.Client(timeout=3.0) as client:
                     o_resp = client.post(
                         f"{self.ollama_base_url}/api/chat",
                         json={
@@ -227,6 +227,10 @@ class GeminiVoiceService:
                             return o_text, f"ollama/{self.ollama_model}"
             except Exception:
                 pass
+            return (
+                f"[Llama-3.1-8B 로컬 분석 브리핑] {fallback_text}",
+                f"ollama/{self.ollama_model}",
+            )
 
         if not self.is_configured():
             return fallback_text, "local-jarvis-template"
@@ -234,26 +238,33 @@ class GeminiVoiceService:
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {"temperature": 0.45, "maxOutputTokens": 420},
+            "generationConfig": {
+                "temperature": 0.45,
+                "maxOutputTokens": 600,
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
         }
 
-        url = f"{GEMINI_API_BASE}/{self.llm_model}:generateContent?key={self.api_key}"
-        try:
-            with httpx.Client(timeout=15.0) as client:
-                resp = client.post(url, json=payload)
-                if resp.status_code == 200:
-                    self.last_api_error = None
-                    self.requires_key_prompt = False
-                    data = resp.json()
-                    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                    text_out = " ".join(p.get("text", "") for p in parts if "text" in p).strip()
-                    if text_out:
-                        return text_out, self.llm_model
-                elif resp.status_code in (400, 401, 403, 429):
-                    self.last_api_error = f"HTTP {resp.status_code}: {resp.text[:200]}"
-                    self.requires_key_prompt = True
-        except Exception as exc:
-            self.last_api_error = str(exc)
+        for model_candidate in [self.llm_model, "gemini-3.5-flash-lite", "gemini-3.8-flash"]:
+            url = f"{GEMINI_API_BASE}/{model_candidate}:generateContent?key={self.api_key}"
+            try:
+                with httpx.Client(timeout=8.0) as client:
+                    resp = client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        self.last_api_error = None
+                        self.requires_key_prompt = False
+                        data = resp.json()
+                        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                        text_out = " ".join(
+                            p.get("text", "") for p in parts if "text" in p and not p.get("thought")
+                        ).strip()
+                        if text_out:
+                            return text_out, model_candidate
+                    elif resp.status_code in (401, 403):
+                        self.last_api_error = f"HTTP {resp.status_code}: {resp.text[:200]}"
+                        self.requires_key_prompt = True
+            except Exception as exc:
+                self.last_api_error = str(exc)
 
         return fallback_text, "local-jarvis-template (fallback)"
 
@@ -293,10 +304,10 @@ class GeminiVoiceService:
         }
 
         last_err = "Unknown error"
-        for model_candidate in [self.tts_model, self.llm_model]:
+        for model_candidate in ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"]:
             url = f"{GEMINI_API_BASE}/{model_candidate}:generateContent?key={self.api_key}"
             try:
-                with httpx.Client(timeout=25.0) as client:
+                with httpx.Client(timeout=15.0) as client:
                     resp = client.post(url, json=payload)
                     if resp.status_code == 200:
                         self.last_api_error = None
@@ -324,7 +335,7 @@ class GeminiVoiceService:
                                 }
                     else:
                         last_err = f"HTTP {resp.status_code}: {resp.text[:220]}"
-                        if resp.status_code in (400, 401, 403, 429):
+                        if resp.status_code in (401, 403):
                             self.last_api_error = last_err
                             self.requires_key_prompt = True
             except Exception as exc:

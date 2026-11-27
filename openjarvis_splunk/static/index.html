@@ -909,9 +909,9 @@
       </button>
     </div>
     <div class="header-badges" id="headerBadgesContainer">
-      <div class="badge purple" id="voiceEngineBadge">🎙️ VOICE: Web Speech (Gemini 키 입력 시 Neural 전환)</div>
-      <div class="badge live" id="splunkModeBadge">● SPLUNK: SIMULATOR (168h)</div>
-      <div class="badge live" id="openObserveBadge">● OPENOBSERVE: DATAFUSION SQL (140x Parquet)</div>
+      <div class="badge purple" id="voiceEngineBadge">🎙️ VOICE: Gemini Neural (Charon / 24kHz Studio)</div>
+      <div class="badge live" id="splunkModeBadge" style="cursor:pointer;" onclick="toggleSplunkMode()" title="클릭하여 Splunk SIMULATOR / LIVE STREAM 모드 전환">● SPLUNK: SIMULATOR (168h)</div>
+      <div class="badge live" id="openObserveBadge" style="cursor:pointer;" onclick="toggleOpenObserveMode()" title="클릭하여 OpenObserve SIMULATOR / LIVE STREAM 모드 전환">● OPENOBSERVE: DATAFUSION SQL (140x Parquet)</div>
       <div class="badge live" id="wsStatusBadge">● WS: CONNECTING...</div>
       <div class="badge" id="riskBadge">RISK: NORMAL</div>
       <div class="badge" id="latencyBadge">LATENCY: -- ms</div>
@@ -922,6 +922,7 @@
         <input type="checkbox" id="sentinelAutoCheck" onchange="toggleAutonomousSentinel()" /> 🛰️ 자율 센티넬 순찰 (30s)
       </label>
       <button class="btn btn-sm" onclick="downloadExecutiveReport()">📄 감사 보고서(.md) 다운로드</button>
+      <button class="btn btn-sm" style="border-color:var(--purple); color:#dfb3ff;" onclick="downloadStixBundle()">🛡️ STIX 2.1(.json) 다운로드</button>
       <button class="btn btn-sm" onclick="toggleSplunkMode()">Splunk 모드 전환</button>
     </div>
   </header>
@@ -1049,7 +1050,10 @@
       <!-- JARVIS Voice Briefing Transcript -->
       <div class="panel-title" style="margin-top:8px;">
         <span>JARVIS CONVERSATIONAL BRIEFING</span>
-        <button class="btn btn-sm" onclick="speakCurrentBriefing()">🔊 다시 듣기</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="badge purple" id="briefingEngineBadge" style="font-size:0.68rem; padding:3px 7px;">✨ gemini-3.5-flash</span>
+          <button class="btn btn-sm" onclick="speakCurrentBriefing()">🔊 다시 듣기</button>
+        </div>
       </div>
       <div class="briefing-box" id="briefingBox">
         시스템 초기화 중입니다...
@@ -1144,13 +1148,14 @@
             <div id="jevRegimeBars"></div>
           </div>
         </div>
+        <div class="stat-pills" id="jevUtilityPills" style="margin-top:10px;"></div>
         <div id="soarExecutionConsole" style="display:none; margin-top:12px; padding:10px 12px; border-radius:6px; background:#030c18; border:1px solid var(--emerald); font-family:'Cascadia Code',Consolas,monospace; font-size:0.77rem; color:var(--emerald); line-height:1.45;"></div>
       </div>
 
       <!-- Time-Series Forecast & Confidence Interval Chart -->
       <div class="panel" id="sectionChart">
         <div class="panel-title">
-          <span>2. TIME-SERIES FORECASTING &amp; STL DECOMPOSITION (95% CONFIDENCE INTERVAL)</span>
+          <span>2. TIME-SERIES FORECASTING, SPLIT-CONFORMAL BANDS (95% &amp; P10–P90) &amp; CUSUM REGIME DRIFT</span>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:0.73rem; color:var(--text-muted);" id="splitSummaryLabel">Chronological Split: Train 70% | Val 15% | Test 15%</span>
             <button class="btn btn-sm" id="chartModeBtn" onclick="toggleChartDecompositionMode()">📊 추세·계절성·잔차(STL) 분해 보기</button>
@@ -1165,8 +1170,11 @@
       <!-- Generated Splunk SPL & OpenObserve DataFusion SQL Panel -->
       <div class="panel">
         <div class="panel-title">
-          <span>3. NATURAL LANGUAGE → SPLUNK SPL &amp; OPENOBSERVE DATAFUSION SQL / VRL COMPILER (RBAC VERIFIED)</span>
-          <span style="font-size:0.73rem; color:var(--emerald);">✔ Dual Engine Active (Splunk + OpenObserve)</span>
+          <span>3. NATURAL LANGUAGE → SPLUNK SPL &amp; OPENOBSERVE DATAFUSION SQL / VRL / SURICATA / STIX 2.1 COMPILER</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.73rem; color:var(--emerald);">✔ 13-Target Multi-Compiler Active</span>
+            <button class="btn btn-sm" id="copySplBtn" onclick="copyCurrentSplCode()" style="padding:3px 9px; font-size:0.71rem;">📋 현재 쿼리 복사</button>
+          </div>
         </div>
         <div class="spl-tabs">
           <button class="spl-tab active" onclick="switchSplTab('predict_spl', this)">Splunk Native `predict` (Kalman LLP5)</button>
@@ -1176,9 +1184,12 @@
           <button class="spl-tab" onclick="switchSplTab('oo_datafusion_sql', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve DataFusion SQL</button>
           <button class="spl-tab" onclick="switchSplTab('oo_anomaly_sql', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve Window Anomaly SQL</button>
           <button class="spl-tab" onclick="switchSplTab('oo_vrl_script', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve VRL Function</button>
+          <button class="spl-tab" onclick="switchSplTab('oo_promql', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve PromQL</button>
           <button class="spl-tab" onclick="switchSplTab('uf_inputs_conf', this)" style="border-color:var(--emerald); color:var(--emerald);">Universal Forwarder `inputs.conf`</button>
           <button class="spl-tab" onclick="switchSplTab('syslog_ng_conf', this)" style="border-color:var(--emerald); color:var(--emerald);">Sguild IDS `syslog-ng.conf`</button>
           <button class="spl-tab" onclick="switchSplTab('sigma_rule_yaml', this)" style="border-color:#ff66b3; color:#ff99cc;">Sigma 통합 탐지 룰 (YAML)</button>
+          <button class="spl-tab" onclick="switchSplTab('suricata_rule', this)" style="border-color:var(--red); color:#ff99b3;">Suricata IPS `.rules`</button>
+          <button class="spl-tab" onclick="switchSplTab('stix21_json', this)" style="border-color:var(--cyan); color:var(--cyan);">OASIS STIX 2.1 Bundle (JSON)</button>
         </div>
         <div class="spl-code" id="splCodeDisplay">index="main" | timechart span=1h avg(cpu_load_percent) as value</div>
         <div style="font-size:0.76rem; color:var(--text-muted); margin-top:7px;" id="splExplanation"></div>
@@ -1423,6 +1434,47 @@
       const sel = document.getElementById('llmEngineSelect').value;
       localStorage.setItem('openjarvis_llm_engine', sel);
       await saveGeminiConfig();
+      if (document.getElementById('queryInput').value.trim()) {
+        await runJarvisCommand();
+      }
+    }
+
+    async function copyCurrentSplCode() {
+      const code = document.getElementById('splCodeDisplay')?.innerText || '';
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        const btn = document.getElementById('copySplBtn');
+        if (btn) {
+          const orig = btn.innerText;
+          btn.innerText = '✔ 복사 완료!';
+          setTimeout(() => { btn.innerText = orig; }, 1600);
+        }
+      } catch (e) {}
+    }
+
+    async function refreshCommandStateQuietly(preserveBriefingText) {
+      const query = document.getElementById('queryInput').value.trim() || '자비스, 메인 서버 CPU 사용률 추이를 분석해줘';
+      const horizonVal = document.getElementById('horizonSelect').value;
+      const injectSpike = document.getElementById('injectSpikeCheck').checked;
+      try {
+        const res = await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: query,
+            horizon_hours: horizonVal ? parseInt(horizonVal, 10) : null,
+            inject_anomaly_spike: injectSpike,
+            synthesize_neural_audio: false
+          })
+        });
+        const data = await res.json();
+        if (preserveBriefingText) {
+          data.voice_briefing = preserveBriefingText;
+        }
+        currentResponse = data;
+        renderDashboard(data);
+      } catch (e) {}
     }
 
     function toggleManualKeyRow() {
@@ -1481,7 +1533,8 @@
       `;
       document.getElementById('briefingBox').innerText = pb.voice_confirmation_kr;
       playJarvisVoice({ voice_briefing: pb.voice_confirmation_kr });
-      refreshSoarHistory();
+      await refreshSoarHistory();
+      await refreshCommandStateQuietly(pb.voice_confirmation_kr);
     }
 
     let handsFreeMode = false;
@@ -1546,6 +1599,21 @@
       const a = document.createElement('a');
       a.href = url;
       a.download = `OpenJarvis_SecOps_Report_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function downloadStixBundle() {
+      const res = await fetch('/api/secops/stix');
+      const stixObj = await res.json();
+      const jsonText = JSON.stringify(stixObj, null, 2);
+      const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `OpenJarvis_STIX21_Bundle_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1852,6 +1920,8 @@
       if (tabKey === 'uf_inputs_conf') return data.secops_topology?.configs?.inputs_conf || '';
       if (tabKey === 'syslog_ng_conf') return data.secops_topology?.configs?.syslog_ng_conf || '';
       if (tabKey === 'sigma_rule_yaml') return data.causal_sigma?.sigma_rule_yaml || '';
+      if (tabKey === 'suricata_rule') return data.secops_kill_chain?.suricata_inline_rule || '';
+      if (tabKey === 'stix21_json') return JSON.stringify(data.secops_kill_chain?.stix21_bundle || {}, null, 2);
       return data.spl?.[tabKey] || data.spl?.predict_spl || '';
     }
 
@@ -1868,18 +1938,37 @@
       }
     }
 
+    let currentSplunkMode = 'mock';
+    let currentOpenObserveMode = 'mock';
+
     async function toggleSplunkMode() {
-      const curMode = currentResponse?.splunk_execution?.mode === 'live' ? 'mock' : 'live';
+      const nextMode = currentSplunkMode === 'live' ? 'mock' : 'live';
       const res = await fetch('/api/splunk/mode', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: curMode })
+        body: JSON.stringify({ mode: nextMode })
       });
       const info = await res.json();
       const s = info.splunk;
+      currentSplunkMode = s.active_mode || nextMode;
       document.getElementById('splunkModeBadge').innerText =
-        `● SPLUNK: ${s.active_mode.toUpperCase()} (${s.server_info})`;
-      runJarvisCommand();
+        `● SPLUNK: ${currentSplunkMode.toUpperCase()} (${s.server_info})`;
+      await refreshCommandStateQuietly();
+    }
+
+    async function toggleOpenObserveMode() {
+      const nextMode = currentOpenObserveMode === 'live' ? 'mock' : 'live';
+      const res = await fetch('/api/openobserve/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: nextMode })
+      });
+      const info = await res.json();
+      const oo = info.openobserve;
+      currentOpenObserveMode = oo.active_mode || nextMode;
+      document.getElementById('openObserveBadge').innerText =
+        `● OPENOBSERVE: ${currentOpenObserveMode.toUpperCase()} (${oo.server_info})`;
+      await refreshCommandStateQuietly();
     }
 
     function renderJevJudgment(jev) {
@@ -1963,6 +2052,18 @@
             </div>
           `;
         }).join('');
+
+      // 4. v4.0 Shannon Decision Entropy & Financial Cost-Loss Utility Matrix
+      const uq = jev.uncertainty_quantification;
+      const cba = jev.cost_benefit_analysis;
+      const utilEl = document.getElementById('jevUtilityPills');
+      if (utilEl && uq && cba) {
+        utilEl.innerHTML = `
+          <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald); font-weight:700;">💰 순 기대손실 절감액(EV Saved): ${cba.net_expected_value_saved_label} (RODA +${cba.roda_roi_pct}%)</span>
+          <span class="stat-pill">미조치 기대 피해액: ₩${Number(cba.unmitigated_expected_loss_krw).toLocaleString()} → SOAR 방어 후: ₩${Number(cba.soar_mitigated_expected_loss_krw).toLocaleString()}</span>
+          <span class="stat-pill">Shannon 엔트로피: ${uq.shannon_entropy_bits} bits (Top1-Top2 마진: ${(uq.top1_top2_margin * 100).toFixed(1)}%p)</span>
+        `;
+      }
     }
 
     function renderDashboard(data) {
@@ -1972,8 +2073,16 @@
         updateGeminiStatusUI(data.gemini_voice_status);
       }
       document.getElementById('latencyBadge').innerText = `LATENCY: ${latency_ms} ms`;
+      currentSplunkMode = (splunk_execution.mode || 'mock').toLowerCase().includes('live') ? 'live' : 'mock';
+      const fusedNote = splunk_execution.ingested_events_fused ? ` + Ingest:${splunk_execution.ingested_events_fused}` : '';
+      const soarNote = splunk_execution.soar_mitigation_active ? ' [SOAR 방어적용]' : '';
       document.getElementById('splunkModeBadge').innerText =
-        `● SPLUNK: ${splunk_execution.mode.toUpperCase()} (${splunk_execution.rows_returned}h)`;
+        `● SPLUNK: ${currentSplunkMode.toUpperCase()} (${splunk_execution.rows_returned}h${fusedNote}${soarNote})`;
+
+      const engBadge = document.getElementById('briefingEngineBadge');
+      if (engBadge && data.briefing_engine) {
+        engBadge.innerText = `✨ ${data.briefing_engine}`;
+      }
 
       const riskBadge = document.getElementById('riskBadge');
       riskBadge.innerText = `RISK: ${anomaly_detection.risk_level}`;
@@ -2028,7 +2137,9 @@
         const nodesHtml = data.secops_topology.nodes.map(n => {
           const isCurrent = n.splunk_index === intent.index;
           return `
-            <div style="padding:7px 9px; border-radius:5px; border:1px solid ${isCurrent ? 'var(--emerald)' : 'rgba(0,240,255,0.18)'}; background:${isCurrent ? 'rgba(0,255,157,0.10)' : 'rgba(0,0,0,0.25)'};">
+            <div onclick="runPreset('자비스, ${n.name} (${n.splunk_index}) 보안 로그 추이를 분석하고 향후 24시간 예측해줘', false)"
+                 title="클릭하여 ${n.name} (${n.splunk_index}) 즉시 분석"
+                 style="cursor:pointer; padding:7px 9px; border-radius:5px; border:1px solid ${isCurrent ? 'var(--emerald)' : 'rgba(0,240,255,0.18)'}; background:${isCurrent ? 'rgba(0,255,157,0.10)' : 'rgba(0,0,0,0.25)'}; transition:all 0.18s;">
               <div style="display:flex; justify-content:space-between; font-weight:700; color:${isCurrent ? 'var(--emerald)' : 'var(--cyan)'};">
                 <span>${isCurrent ? '▶ ' : '● '}${n.name} (${n.role})</span>
                 <span>index="${n.splunk_index}"</span>
@@ -2063,8 +2174,10 @@
 
       if (data.secops_kill_chain) {
         const kc = data.secops_kill_chain;
+        const tm = kc.threat_metrics;
+        const tmText = tm ? ` | Blast Radius: ${tm.blast_radius_score}/100 | MTTD: ${tm.estimated_mttd_sec}s | MTTR: ${tm.estimated_mttr_sec}s` : '';
         document.getElementById('killChainAttackerBadge').innerText =
-          `Attacker: ${kc.attacker_ip} → Target: ${kc.target_host}`;
+          `Attacker: ${kc.attacker_ip} → Target: ${kc.target_host}${tmText}`;
         const stagesHtml = (kc.kill_chain_stages || []).map(st => `
           <div style="padding:6px 9px; border-radius:5px; border-left:3px solid ${st.severity==='CRITICAL' ? 'var(--red)' : 'var(--amber)'}; background:rgba(255,255,255,0.04);">
             <div style="display:flex; justify-content:space-between; font-weight:700; color:${st.severity==='CRITICAL' ? 'var(--red)' : 'var(--amber)'};">
@@ -2093,18 +2206,21 @@
           `● OPENOBSERVE: ${oo.mode.toUpperCase()} (Stream: ${oo.stream} / 140x Parquet)`;
       }
 
-      // Stationarity, Missing Value & Residual Diagnostics Audit Pills
+      // Stationarity, Missing Value, Conformal, CUSUM & Residual Diagnostics Audit Pills
       const st = ml_forecast.stationarity_analysis;
       const mv = ml_forecast.missing_value_audit;
       const sp = ml_forecast.chronological_split;
       const rd = ml_forecast.residual_diagnostics || {};
+      const cp = ml_forecast.conformal_prediction || {};
+      const cps = ml_forecast.change_point_and_spectral || {};
       document.getElementById('splitSummaryLabel').innerText =
         `Chronological Split: Train ${sp.train_samples}h | Val ${sp.validation_samples}h | Test ${sp.test_samples}h`;
       document.getElementById('stationarityPills').innerHTML = `
+        <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald);">Split-Conformal 95%: ±${cp.q95_radius ?? '--'} (커버리지 ${cp.empirical_coverage_95_pct ?? 95}% / Winkler ${cp.winkler_interval_score ?? '--'})</span>
+        <span class="stat-pill" style="border-color:var(--purple); color:#dfb3ff;">CUSUM 레짐 변화점: ${cps.total_change_points ?? 0}건 (Spectral SNR: ${cps.spectral_snr_db ?? '--'} dB)</span>
         <span class="stat-pill">결측치 감사: ${mv.null_count}건 (${mv.null_percentage}%) 선형 보간</span>
-        <span class="stat-pill">단위근 검정(ADF t): ${st.adf_t_statistic} (p≈${st.p_value_estimate})</span>
-        <span class="stat-pill">24h 계절성 자기상관: ${st.seasonal_24h_autocorr}</span>
-        <span class="stat-pill">잔차 Durbin-Watson: ${rd.durbin_watson ?? '--'} (Bias: ${rd.mean_bias ?? 0})</span>
+        <span class="stat-pill">단위근 검정(ADF t): ${st.adf_t_statistic} (24h 상관: ${st.seasonal_24h_autocorr})</span>
+        <span class="stat-pill">잔차 Durbin-Watson: ${rd.durbin_watson ?? '--'}</span>
       `;
 
       // If voice command auto-executed SOAR playbook, show in SOAR console
@@ -2201,12 +2317,14 @@
       refreshDialogueMemory();
     }
 
-    let isDecompositionView = false;
+    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL Decomposition, 2: CUSUM Regime Drift
 
     function toggleChartDecompositionMode() {
-      isDecompositionView = !isDecompositionView;
+      chartModeIndex = (chartModeIndex + 1) % 3;
       const btn = document.getElementById('chartModeBtn');
-      btn.innerText = isDecompositionView ? '📈 시계열 예측 & 95% 신뢰구간 보기' : '📊 추세·계절성·잔차(STL) 분해 보기';
+      if (chartModeIndex === 0) btn.innerText = '📊 추세·계절성·잔차(STL) 분해 보기';
+      else if (chartModeIndex === 1) btn.innerText = '🌊 CUSUM 레짐 변화점 & 드리프트 보기';
+      else btn.innerText = '📈 시계열 예측 & Conformal 신뢰구간 보기';
       if (currentResponse) {
         renderForecastChart(currentResponse.ml_forecast, currentResponse.anomaly_detection, currentResponse.jev_judgment);
       }
@@ -2218,7 +2336,7 @@
         forecastChartInstance.destroy();
       }
 
-      if (isDecompositionView && ml_forecast.seasonal_decomposition) {
+      if (chartModeIndex === 1 && ml_forecast.seasonal_decomposition) {
         const decomp = ml_forecast.seasonal_decomposition;
         forecastChartInstance = new Chart(ctx, {
           type: 'line',
@@ -2250,6 +2368,57 @@
                 pointRadius: 2,
                 fill: true,
                 tension: 0.2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#7aa2c4', maxTicksLimit: 14, font: { size: 10 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
+              y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      if (chartModeIndex === 2 && ml_forecast.change_point_and_spectral?.cusum_series) {
+        const cs = ml_forecast.change_point_and_spectral.cusum_series;
+        forecastChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: cs.map(c => c.hour_label),
+            datasets: [
+              {
+                label: 'Tabular CUSUM 상향 레짐 누적합 (S+ Upward Drift)',
+                data: cs.map(c => c.cusum_pos),
+                borderColor: '#ff3366',
+                backgroundColor: 'rgba(255, 51, 102, 0.14)',
+                borderWidth: 2.2,
+                pointRadius: 1.5,
+                fill: true,
+                tension: 0.25
+              },
+              {
+                label: 'Tabular CUSUM 하향 레짐 누적합 (S- Downward Drift)',
+                data: cs.map(c => c.cusum_neg),
+                borderColor: '#00f0ff',
+                backgroundColor: 'rgba(0, 240, 255, 0.10)',
+                borderWidth: 2.0,
+                pointRadius: 1.5,
+                fill: true,
+                tension: 0.25
+              },
+              {
+                label: 'Page-Hinkley 구조적 레짐 변화 임계치 (h = 4.0σ)',
+                data: cs.map(c => c.threshold),
+                borderColor: '#ffb800',
+                borderWidth: 1.8,
+                borderDash: [5, 4],
+                pointRadius: 0
               }
             ]
           },
@@ -2308,16 +2477,21 @@
         ...fut.map(f => f.lower_95)
       ];
 
+      const p90Data = [
+        ...new Array(hist.length).fill(null),
+        ...fut.map(f => f.p90 ?? f.upper_95)
+      ];
+
+      const p10Data = [
+        ...new Array(hist.length).fill(null),
+        ...fut.map(f => f.p10 ?? f.lower_95)
+      ];
+
       const anomMap = new Map();
       (anomaly_detection.anomalies || []).forEach(a => {
         anomMap.set(a.hour_label, a.value);
       });
       const anomalyPoints = labels.map((lbl, idx) => (idx < hist.length && anomMap.has(lbl)) ? anomMap.get(lbl) : null);
-
-      const ctx = document.getElementById('forecastChart').getContext('2d');
-      if (forecastChartInstance) {
-        forecastChartInstance.destroy();
-      }
 
       forecastChartInstance = new Chart(ctx, {
         type: 'line',
@@ -2334,7 +2508,7 @@
               tension: 0.25
             },
             {
-              label: `ML 예측 (${ml_forecast.selected_model})`,
+              label: `ML 예측 P50 (${ml_forecast.selected_model})`,
               data: fitAndPredData,
               borderColor: '#00ff9d',
               borderWidth: 2.2,
@@ -2370,17 +2544,36 @@
               showLine: false
             },
             {
-              label: '95% 신뢰구간 상한 (Upper 95% CI)',
-              data: upper95Data,
-              borderColor: 'rgba(0, 255, 157, 0.25)',
-              backgroundColor: 'rgba(0, 255, 157, 0.10)',
+              label: 'Conformal P90 상한 (80% Interdecile)',
+              data: p90Data,
+              borderColor: 'rgba(0, 240, 255, 0.32)',
+              backgroundColor: 'rgba(0, 240, 255, 0.14)',
               borderWidth: 1,
               pointRadius: 0,
               fill: '+1',
               tension: 0.25
             },
             {
-              label: '95% 신뢰구간 하한 (Lower 95% CI)',
+              label: 'Conformal P10 하한 (80% Interdecile)',
+              data: p10Data,
+              borderColor: 'rgba(0, 240, 255, 0.32)',
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: false,
+              tension: 0.25
+            },
+            {
+              label: 'Conformal 95% 신뢰구간 상한 (Upper 95% CI)',
+              data: upper95Data,
+              borderColor: 'rgba(0, 255, 157, 0.25)',
+              backgroundColor: 'rgba(0, 255, 157, 0.08)',
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: '+1',
+              tension: 0.25
+            },
+            {
+              label: 'Conformal 95% 신뢰구간 하한 (Lower 95% CI)',
               data: lower95Data,
               borderColor: 'rgba(0, 255, 157, 0.25)',
               borderWidth: 1,
@@ -2502,8 +2695,9 @@
       if (data.ingested_count) {
         document.getElementById('rawLogTextarea').value = '';
         document.getElementById('voiceStatus').innerText =
-          `📥 ${data.ingested_count}건의 5계층 원시 로그가 파싱되어 SQLite & OpenObserve에 실시간 인제스트되었습니다.`;
-        refreshIngestedLogs();
+          `📥 ${data.ingested_count}건의 5계층 원시 로그가 파싱되어 SQLite & OpenObserve에 실시간 인제스트 및 시계열 차트에 반영되었습니다.`;
+        await refreshIngestedLogs();
+        await refreshCommandStateQuietly();
       }
     }
 
@@ -2582,7 +2776,8 @@
         }
         document.getElementById('briefingBox').innerText = pb.voice_confirmation_kr;
         playJarvisVoice({ voice_briefing: pb.voice_confirmation_kr });
-        refreshSoarHistory();
+        await refreshSoarHistory();
+        await refreshCommandStateQuietly(pb.voice_confirmation_kr);
       }
     }
 
@@ -2590,11 +2785,15 @@
       connectTelemetryWebSocket();
       refreshIngestedLogs();
       refreshSoarHistory();
-      // Restore saved Gemini key & voice from localStorage if present
+      // Restore saved Gemini key, voice, and LLM engine mode from localStorage if present
       const savedKey = localStorage.getItem('openjarvis_gemini_key') || '';
       const savedVoice = localStorage.getItem('openjarvis_gemini_voice') || 'Charon';
+      const savedLlmEngine = localStorage.getItem('openjarvis_llm_engine') || 'hybrid_auto';
       document.getElementById('geminiVoiceSelect').value = savedVoice;
-      if (savedKey) {
+      if (document.getElementById('llmEngineSelect')) {
+        document.getElementById('llmEngineSelect').value = savedLlmEngine;
+      }
+      if (savedKey || savedLlmEngine !== 'hybrid_auto') {
         document.getElementById('geminiApiKeyInput').value = savedKey;
         await saveGeminiConfig();
       } else {

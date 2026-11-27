@@ -106,27 +106,27 @@ class HybridJarvisEngine(InferenceEngine):
         sourcetype = "os:metrics"
         explicit_metric_matched = True
 
-        if any(k in q_lower for k in ["pfsense", "방화벽", "firewall", "filterlog", "포트스캔"]):
+        if any(k in q_lower for k in ["pfsense", "fw_pfsense", "방화벽", "firewall", "filterlog", "포트스캔"]):
             metric = "pfsense_firewall_blocks"
             metric_label = "pfSense 방화벽 차단 패킷 (건/시간)"
             index_name = "fw_pfsense"
             sourcetype = "pfsense:syslog"
-        elif any(k in q_lower for k in ["sguild", "스구일", "ids", "security onion", "시큐리티 오니언", "syslog-ng"]):
+        elif any(k in q_lower for k in ["sguild", "ids_sguild", "스구일", "ids", "security onion", "시큐리티 오니언", "syslog-ng"]):
             metric = "ids_sguild_alerts"
             metric_label = "Security Onion Sguild IDS 침입 탐지 Alert (건/시간)"
             index_name = "ids_sguild"
             sourcetype = "securityonion:sguild"
-        elif any(k in q_lower for k in ["ips", "suricata", "snort", "수리카타", "스노트", "칼리", "kali"]):
+        elif any(k in q_lower for k in ["ips", "ips_suricata", "suricata", "snort", "수리카타", "스노트", "칼리", "kali"]):
             metric = "ips_suricata_drops"
             metric_label = "IPS 침입 방지 시그니처 Drop 이벤트 (건/시간)"
             index_name = "ips_suricata"
             sourcetype = "suricata:eve"
-        elif any(k in q_lower for k in ["auth.log", "감사 로그", "리눅스 감사", "ssh", "무차별", "brute"]):
+        elif any(k in q_lower for k in ["auth.log", "linux_audit", "linux_auth", "감사 로그", "리눅스 감사", "ssh", "무차별", "brute"]):
             metric = "linux_auth_failures"
             metric_label = "Linux auth.log SSH 인증 실패 감사 로그 (건/시간)"
             index_name = "linux_audit"
             sourcetype = "linux_secure"
-        elif any(k in q_lower for k in ["nginx", "엔진엑스", "modsecurity", "웹 방화벽", "waf", "sqli", "access.log"]):
+        elif any(k in q_lower for k in ["nginx", "web_nginx", "엔진엑스", "modsecurity", "웹 방화벽", "waf", "sqli", "access.log"]):
             metric = "nginx_waf_attacks"
             metric_label = "Nginx & ModSecurity 웹 공격 차단 로그 (건/시간)"
             index_name = "web_nginx"
@@ -136,12 +136,12 @@ class HybridJarvisEngine(InferenceEngine):
             metric_label = "5계층 통합 보안 위협 및 인증 실패 이벤트 (건/시간)"
             index_name = "secops"
             sourcetype = "linux_secure"
-        elif any(k in q_lower for k in ["메모리", "memory", "ram", "램"]):
+        elif any(k in q_lower for k in ["메모리", "memory", "mem_usage", "ram", "램"]):
             metric = "mem_usage"
             metric_label = "메모리 사용률 (%)"
             index_name = "main"
             sourcetype = "os:metrics"
-        elif any(k in q_lower for k in ["에러", "오류", "error", "500", "장애", "실패"]):
+        elif any(k in q_lower for k in ["에러", "오류", "error", "500", "5xx", "web_prod", "장애", "실패"]):
             metric = "error_rate"
             metric_label = "서비스 에러 발생 건수 (건/시간)"
             index_name = "web_prod"
@@ -161,7 +161,7 @@ class HybridJarvisEngine(InferenceEngine):
             metric_label = "디스크 I/O 및 볼륨 사용률 (%)"
             index_name = "main"
             sourcetype = "os:storage"
-        elif any(k in q_lower for k in ["cpu", "씨피유", "프로세서", "코어", "부하"]):
+        elif any(k in q_lower for k in ["cpu", "cpu_usage", "씨피유", "프로세서", "코어", "부하"]):
             metric = "cpu_usage"
             metric_label = "CPU 사용률 (%)"
             index_name = "main"

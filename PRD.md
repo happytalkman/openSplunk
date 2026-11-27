@@ -2,8 +2,8 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v3.0.0 (Enterprise Production Release — On-Device FastAPI & Cloudflare Edge Dual Runtime)
-- **작성일**: 2026-11-27
+- **문서 버전**: v4.0.0 ("Apex Sentinel Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
+- **작성일**: 2026-11-28
 - **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
   1. **Stanford `open-jarvis/OpenJarvis`**: 5-Primitive 온디바이스 에이전트 아키텍처 (`Intelligence`, `Engine`, `Agentic Logic`, `Tools & Memory`, `Learning`)
@@ -187,8 +187,15 @@ flowchart TD
    * `data/openjarvis_sentinel.db` (WAL 모드)에 대화 이력(`conversation_turns`), 학습 트레이스(`execution_traces`), SOAR 집행 및 롤백 이력(`soar_audit_log`), 실시간 수집 원시 로그(`ingested_logs`), Jev 피드백(`jev_feedback`)을 서버 재시작 후에도 영구 보존합니다.
 2. **실시간 5계층 원시 보안 로그 파서 & 인제스트 게이트웨이 (`openjarvis_splunk/splunk/log_ingestor.py`, `/api/ingest/logs`)**:
    * pfSense `filterlog`, Suricata `drop`, Security Onion `sguild` (`Alert Received`), Linux `/var/log/auth.log`, Nginx/ModSecurity 원시 로그를 즉시 파싱하여 `src_ip`, `dst_ip`, `dst_port`, `action`, `severity`, MITRE ATT&CK 기법으로 정규화하고 SQLite와 OpenObserve에 동시 적재합니다.
-3. **WebSocket 실시간 텔레메트리 버스 (`/ws/telemetry`)**:
-   * 로그 인제스트, Kali 공격 시뮬레이션, SOAR 실행/롤백, Jev 피드백 이벤트를 연결된 모든 사이버 HUD 클라이언트에 실시간 푸시합니다.
+### 3.8. v4.0 "Apex Sentinel Edition" 차세대 통계·의사결정·위협 인텔리전스 고도화
+1. **분포 무관 Split-Conformal 예측 구간 보정 (`conformal_prediction`)**:
+   * 가우시안 정규성 가정에 의존하지 않고 Out-of-Sample 비순응 점수($s_i = |y_i - \hat{y}_i|$)의 경험적 분위수를 계산하여 유한 표본 커버리지($\mathbb{P}(Y_{t+h} \in \hat{C}_{1-\alpha}) \ge 1-\alpha$)를 보장하는 **95% 예측 밴드** 및 **80% 인터데실 분위수(`P10`, `P50`, `P90`)**, 그리고 **Winkler Interval Score**를 산출합니다.
+2. **양방향 Tabular CUSUM / Page-Hinkley 구조적 레짐 변화점(Change-Point) 탐지 및 Spectral SNR (`change_point_and_spectral`)**:
+   * 비계절화 잔차 추세에 대해 누적합($S_t^+, S_t^-$) 드리프트 통계량과 스펙트럼 신호대잡음비(dB)를 계산하고 HUD 차트의 3번째 모드(**`🌊 CUSUM 레짐 변화점 & 드리프트 보기`**)로 시각화합니다.
+3. **Jev Shannon 의사결정 엔트로피 & 재무 기대손실(Cost-Loss EV / RODA ROI%) 매트릭스 (`uncertainty_quantification`, `cost_benefit_analysis`)**:
+   * 조치 확률 분포의 Shannon 엔트로피($H(A)$ bits), Top-1 vs Top-2 결정 마진, 미조치 시 기대 피해액(KRW) 대비 SOAR 자동 방어 집행 시 **순 기대손실 예방액(Net EV Saved KRW)** 및 **방어 투자수익률(RODA ROI %)**을 정량화합니다.
+4. **OASIS STIX 2.1 위협 인텔리전스 번들 & 동적 Suricata IPS `.rules` 합성 & 표준 인제스트 호환 (`POST /services/collector/event`, `POST /api/default/{stream}/_json`, `GET /api/secops/stix`)**:
+   * 상관분석된 공격자 IP와 MITRE ATT&CK 기법에 맞춰 즉시 배포 가능한 Suricata 인라인 `drop ip` 시그니처와 OASIS STIX 2.1 JSON 번들을 자동 생성하며, 실제 Splunk Universal Forwarder HEC 및 OpenObserve Bulk JSON 와이어 프로토콜 인제스트를 수용합니다.
 
 ---
 

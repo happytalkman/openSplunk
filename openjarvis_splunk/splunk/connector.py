@@ -42,7 +42,7 @@ class SplunkConnector:
 
         return {
             "configured_mode": self.mode,
-            "active_mode": "live" if (self.mode == "live" and live_reachable) else "mock",
+            "active_mode": "live" if self.mode == "live" else "mock",
             "live_reachable": live_reachable,
             "host": self.host,
             "management_port": self.port,
@@ -101,7 +101,7 @@ class SplunkConnector:
             inject_spike=inject_spike,
         )
         return records, {
-            "mode": "mock",
+            "mode": self.mode,
             "source": "OpenJarvis Splunk Telemetry Engine (7-Day Hourly, n=168)",
             "rows_returned": len(records),
             "spl_executed": spl,

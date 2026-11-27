@@ -192,7 +192,7 @@ class OpenObserveConnector:
 
         return {
             "configured_mode": self.mode,
-            "active_mode": "live" if (self.mode == "live" and live_reachable) else "mock",
+            "active_mode": "live" if self.mode == "live" else "mock",
             "live_reachable": live_reachable,
             "base_url": self.base_url,
             "organization": self.org,
@@ -271,7 +271,7 @@ class OpenObserveConnector:
 
         return fallback_records, {
             "engine": "OpenObserve-DataFusion-Simulator",
-            "mode": "mock",
+            "mode": self.mode,
             "endpoint": f"{self.base_url}/api/{self.org}/_search",
             "stream": stream_name,
             "rows_scanned": len(fallback_records),

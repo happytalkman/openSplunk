@@ -84,7 +84,12 @@
 ### 6. v3.0 엔터프라이즈 영속성 · 실시간 5계층 로그 인제스트 · WebSocket 스트리밍
 * **SQLite WAL 영속 상태 저장소 (`openjarvis_splunk/core/storage.py`)**: 대화 이력, 학습 트레이스, SOAR 실행/롤백 이력, 실시간 수집 로그, Jev 피드백을 `data/openjarvis_sentinel.db`에 영구 저장합니다.
 * **실시간 5계층 원시 로그 인제스트 게이트웨이 (`POST /api/ingest/logs`)**: pfSense, Suricata, Security Onion Sguild, Linux `auth.log`, Nginx/ModSecurity 원시 로그를 실시간 파싱하여 MITRE ATT&CK과 매핑합니다.
-* **WebSocket 텔레메트리 버스 (`/ws/telemetry`)**: 모든 인제스트, 공격 시뮬레이션, SOAR 조치, Jev 피드백을 사이버 HUD에 실시간 푸시합니다.
+### 7. v4.0 "Apex Sentinel Edition" 업계 최고 수준 고도화
+* **분포 무관(Distribution-Free) Split-Conformal 예측 구간 보정 (`P10` · `P50` · `P90` & `95% CI` + Winkler Score)**: Out-of-Sample 비순응 점수 분위수를 기반으로 유한 표본 커버리지를 보장하는 이중 팬 차트를 렌더링합니다.
+* **양방향 Tabular CUSUM (Page-Hinkley) 구조적 레짐 변화점 탐지 & Spectral SNR (dB)**: 차트 모드 버튼으로 **① 예측+Conformal 구간**, **② STL 3성분 분해**, **③ CUSUM 레짐 변화점 드리프트**를 즉시 전환합니다.
+* **Jev 의사결정 Shannon 엔트로피 & 재무 기대손실(Cost-Loss Utility Matrix)**: 미조치 기대 피해액(KRW) 대비 SOAR 방어 집행 시 **순 기대손실 절감액(Net EV Saved)**과 **RODA ROI(%)**를 실시간 산출합니다.
+* **13-타겟 멀티 컴파일러 (Suricata IPS `.rules` + OASIS STIX 2.1 Threat Bundle JSON 포함)** 및 **`🛡️ STIX 2.1(.json)` 원클릭 다운로드**
+* **와이어 호환 표준 인제스트 엔드포인트**: Splunk HEC (`POST /services/collector/event`), OpenObserve Bulk JSON (`POST /api/default/{stream}/_json`), STIX 2.1 Export (`GET /api/secops/stix`) 지원
 
 ---
 

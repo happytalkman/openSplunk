@@ -66,6 +66,17 @@ def test_ml_forecasting_best_practices() -> None:
     assert len(models[selected]["rmse_95_ci"]) == 2
     assert len(ml["future_forecast"]) == 48
 
+    # 4. v4.0 Split-Conformal Prediction & Tabular CUSUM / Spectral SNR checks
+    cp = ml["conformal_prediction"]
+    assert cp["q95_radius"] >= cp["q80_radius"] > 0
+    assert cp["empirical_coverage_95_pct"] >= 80.0
+    assert cp["winkler_interval_score"] > 0
+    assert "p10" in ml["future_forecast"][0] and "p90" in ml["future_forecast"][0]
+
+    cps = ml["change_point_and_spectral"]
+    assert len(cps["cusum_series"]) == 48
+    assert cps["spectral_snr_db"] > 0
+
 
 def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     res = jarvis_agent.process_voice_command(
@@ -80,7 +91,7 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert "보스" in res["voice_briefing"]
     assert res["learning_summary"]["total_queries"] >= 1
 
-    # Verify Jev System-One Predictive Judgment (Choice, Score, Noul)
+    # Verify Jev System-One Predictive Judgment (Choice, Score, Noul, Entropy, Cost-Loss Utility)
     jev = res["jev_judgment"]
     assert jev is not None
     assert "recommended_action" in jev["choices"]
@@ -88,6 +99,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert "sla_breach_imminent" in jev["nouls"]
     assert 0.0 <= jev["nouls"]["sla_breach_imminent"]["noul"] <= 1.0
     assert 0.0 <= jev["scores"]["operational_severity"]["score"] <= 10.0
+    assert jev["uncertainty_quantification"]["shannon_entropy_bits"] >= 0.0
+    assert jev["cost_benefit_analysis"]["net_expected_value_saved_krw"] > 0
+    assert jev["cost_benefit_analysis"]["roda_roi_pct"] > 0
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -247,5 +261,27 @@ def test_v3_persistence_ingestor_soar_rollback_and_jev_feedback() -> None:
         )
         assert fb["status"] == "recorded"
         assert fb["calibration"]["feedback_count"] >= 1
+
+        # v4.0 STIX 2.1, Suricata Inline Rule, Splunk HEC & OpenObserve Bulk JSON endpoints
+        from openjarvis_splunk.server import (
+            export_stix21_bundle,
+            openobserve_bulk_json_ingest,
+            splunk_hec_collector,
+        )
+
+        stix = await export_stix21_bundle()
+        assert stix["type"] == "bundle" and stix["spec_version"] == "2.1"
+        assert len(stix["objects"]) >= 4
+
+        hec_res = await splunk_hec_collector(
+            {"event": "Nov 28 07:00:01 pfSense suricata[31204]: [1:2010935:3] ET SCAN {TCP} 203.0.113.88:49211 -> 192.168.10.80:1433 [Action: Drop]", "index": "ips_suricata"}
+        )
+        assert hec_res["code"] == 0 and hec_res["ingested_count"] == 1
+
+        oo_res = await openobserve_bulk_json_ingest(
+            "ids_sguild_alerts",
+            [{"message": "Nov 28 07:00:05 sec-onion sguild: pid(1142) Alert Received: 0 1 exploit sec-onion-eth1 {2026-11-28 07:00:05} 1 48999 {ET EXPLOIT} 203.0.113.88 192.168.10.80 6 58112 80"}],
+        )
+        assert oo_res["code"] == 200 and oo_res["status"][0]["successful"] == 1
 
     _run_coro_sync(_verify_async_handlers())

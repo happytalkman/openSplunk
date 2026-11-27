@@ -54,27 +54,27 @@ export function analyzeIntent(query: string, recentTurns: any[]): IntentResult {
 
   const has = (keys: string[]) => keys.some((k) => q.includes(k));
 
-  if (has(["pfsense", "방화벽", "firewall", "filterlog", "포트스캔"])) {
+  if (has(["pfsense", "fw_pfsense", "방화벽", "firewall", "filterlog", "포트스캔"])) {
     metric = "pfsense_firewall_blocks";
     metricLabel = "pfSense 방화벽 차단 패킷 (건/시간)";
     indexName = "fw_pfsense";
     sourcetype = "pfsense:syslog";
-  } else if (has(["sguild", "스구일", "ids", "security onion", "시큐리티 오니언", "syslog-ng"])) {
+  } else if (has(["sguild", "ids_sguild", "스구일", "ids", "security onion", "시큐리티 오니언", "syslog-ng"])) {
     metric = "ids_sguild_alerts";
     metricLabel = "Security Onion Sguild IDS 침입 탐지 Alert (건/시간)";
     indexName = "ids_sguild";
     sourcetype = "securityonion:sguild";
-  } else if (has(["ips", "suricata", "snort", "수리카타", "스노트", "칼리", "kali"])) {
+  } else if (has(["ips", "ips_suricata", "suricata", "snort", "수리카타", "스노트", "칼리", "kali"])) {
     metric = "ips_suricata_drops";
     metricLabel = "IPS 침입 방지 시그니처 Drop 이벤트 (건/시간)";
     indexName = "ips_suricata";
     sourcetype = "suricata:eve";
-  } else if (has(["auth.log", "감사 로그", "리눅스 감사", "ssh", "무차별", "brute"])) {
+  } else if (has(["auth.log", "linux_audit", "linux_auth", "감사 로그", "리눅스 감사", "ssh", "무차별", "brute"])) {
     metric = "linux_auth_failures";
     metricLabel = "Linux auth.log SSH 인증 실패 감사 로그 (건/시간)";
     indexName = "linux_audit";
     sourcetype = "linux_secure";
-  } else if (has(["nginx", "엔진엑스", "modsecurity", "웹 방화벽", "waf", "sqli", "access.log"])) {
+  } else if (has(["nginx", "web_nginx", "엔진엑스", "modsecurity", "웹 방화벽", "waf", "sqli", "access.log"])) {
     metric = "nginx_waf_attacks";
     metricLabel = "Nginx & ModSecurity 웹 공격 차단 로그 (건/시간)";
     indexName = "web_nginx";
@@ -84,12 +84,12 @@ export function analyzeIntent(query: string, recentTurns: any[]): IntentResult {
     metricLabel = "5계층 통합 보안 위협 및 인증 실패 이벤트 (건/시간)";
     indexName = "secops";
     sourcetype = "linux_secure";
-  } else if (has(["메모리", "memory", "ram", "램"])) {
+  } else if (has(["메모리", "memory", "mem_usage", "ram", "램"])) {
     metric = "mem_usage";
     metricLabel = "메모리 사용률 (%)";
     indexName = "main";
     sourcetype = "os:metrics";
-  } else if (has(["에러", "오류", "error", "500", "장애", "실패"])) {
+  } else if (has(["에러", "오류", "error", "500", "5xx", "web_prod", "장애", "실패"])) {
     metric = "error_rate";
     metricLabel = "서비스 에러 발생 건수 (건/시간)";
     indexName = "web_prod";
@@ -109,7 +109,7 @@ export function analyzeIntent(query: string, recentTurns: any[]): IntentResult {
     metricLabel = "디스크 I/O 및 볼륨 사용률 (%)";
     indexName = "main";
     sourcetype = "os:storage";
-  } else if (has(["cpu", "씨피유", "프로세서", "코어", "부하"])) {
+  } else if (has(["cpu", "cpu_usage", "씨피유", "프로세서", "코어", "부하"])) {
     metric = "cpu_usage";
     metricLabel = "CPU 사용률 (%)";
     indexName = "main";
@@ -470,12 +470,19 @@ function fmtHMS(d: Date): string {
   return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}:${String(d.getUTCSeconds()).padStart(2, "0")}`;
 }
 
-export function correlateKillChainEvents(metric: string, anomalyReport: any) {
+export function correlateKillChainEvents(metric: string, anomalyReport: any, recentIngestedLogs: any[] = []) {
   const now = Date.now();
   const anomCount = Number(anomalyReport?.total_anomalies || 0);
   const critCount = Number(anomalyReport?.critical_count || 0);
-  const attackerIp = "203.0.113.45 (Kali-RedTeam-Sim)";
+
+  const liveIp = recentIngestedLogs.find((e) => e.src_ip && e.src_ip !== "127.0.0.1")?.src_ip;
+  const attackerIp = liveIp ? `${liveIp} (Live Ingested Attacker)` : "203.0.113.45 (Kali-RedTeam-Sim)";
   const targetDmz = "192.168.10.80 (ubuntu-web-dmz-01)";
+
+  const findIngestedSummary = (tierId: string, fallback: string) => {
+    const found = recentIngestedLogs.find((e) => e.tier_id === tierId);
+    return found ? `[실시간 인제스트] ${String(found.raw_log).slice(0, 125)}` : fallback;
+  };
 
   const stages = [
     {
@@ -486,7 +493,10 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
       source_node: "pfSense Firewall (UDP 514)",
       index: "fw_pfsense",
       timestamp: fmtHMS(new Date(now - 18 * 60_000)),
-      event_summary: `pfSense filterlog: ${attackerIp} -> ${targetDmz} TCP SYN 대량 포트 스캔 차단 (block in em0)`,
+      event_summary: findIngestedSummary(
+        "pfsense_fw",
+        `pfSense filterlog: ${attackerIp} -> ${targetDmz} TCP SYN 대량 포트 스캔 차단 (block in em0)`
+      ),
       severity: "WARNING",
     },
     {
@@ -497,7 +507,10 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
       source_node: "pfSense Suricata/Snort IPS",
       index: "ips_suricata",
       timestamp: fmtHMS(new Date(now - 14 * 60_000)),
-      event_summary: `[1:2010935:3] ET SCAN / Exploit Attempt Detected from ${attackerIp} [Priority: 2] [Action: Drop]`,
+      event_summary: findIngestedSummary(
+        "pfsense_ips",
+        `[1:2010935:3] ET SCAN / Exploit Attempt Detected from ${attackerIp} [Priority: 2] [Action: Drop]`
+      ),
       severity: critCount > 0 ? "CRITICAL" : "WARNING",
     },
     {
@@ -508,7 +521,10 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
       source_node: "Security Onion sguild.log (syslog-ng)",
       index: "ids_sguild",
       timestamp: fmtHMS(new Date(now - 11 * 60_000)),
-      event_summary: `sguild: Alert Received: Priority 1 {ET EXPLOIT Web RCE / SQLi Probe} ${attackerIp} -> ${targetDmz}:80`,
+      event_summary: findIngestedSummary(
+        "securityonion_ids",
+        `sguild: Alert Received: Priority 1 {ET EXPLOIT Web RCE / SQLi Probe} ${attackerIp} -> ${targetDmz}:80`
+      ),
       severity: "CRITICAL",
     },
     {
@@ -519,7 +535,10 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
       source_node: "Universal Forwarder (/var/log/auth.log)",
       index: "linux_audit",
       timestamp: fmtHMS(new Date(now - 7 * 60_000)),
-      event_summary: `sshd: Failed password for invalid user root/admin from ${attackerIp} port 54918 ssh2 (연속 인증 실패)`,
+      event_summary: findIngestedSummary(
+        "linux_auth",
+        `sshd: Failed password for invalid user root/admin from ${attackerIp} port 54918 ssh2 (연속 인증 실패)`
+      ),
       severity: ["pfsense_firewall_blocks", "linux_auth_failures", "security_Threat_score"].includes(metric) ? "CRITICAL" : "WARNING",
     },
     {
@@ -530,7 +549,10 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
       source_node: "Universal Forwarder (/var/log/nginx/access.log)",
       index: "web_nginx",
       timestamp: fmtHMS(new Date(now - 3 * 60_000)),
-      event_summary: `GET /login.php?id=1' OR '1'='1 HTTP/1.1 403 (sqlmap) [ModSecurity Rule 942100 SQL Injection Blocked]`,
+      event_summary: findIngestedSummary(
+        "nginx_modsec",
+        `GET /login.php?id=1' OR '1'='1 HTTP/1.1 403 (sqlmap) [ModSecurity Rule 942100 SQL Injection Blocked]`
+      ),
       severity: anomCount >= 2 ? "CRITICAL" : "WARNING",
     },
   ];
@@ -545,6 +567,81 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
     'count(eval(index="web_nginx")) as nginx_waf_hits by attacker_ip ' +
     "| where touched_layers >= 3 | sort - touched_layers, - total_events";
 
+  const cleanIp = attackerIp.split(" ")[0];
+  const nowIso = new Date(now).toISOString();
+  const suricataInlineRule =
+    `# OpenJarvis v4.0 Autonomous Suricata Inline IPS Signature (MITRE T1190 / T1059 / T1505.003)\n` +
+    `drop ip ${cleanIp} any -> $HOME_NET any (` +
+    `msg:"[OPENJARVIS-JEV-SOAR] 5-Tier Correlated Kill-Chain Block (${cleanIp})"; ` +
+    `flow:established,to_server; threshold:type both, track by_src, count 1, seconds 60; ` +
+    `classtype:attempted-admin; reference:url,splunk.weaid.ai; sid:9940201; rev:4;)`;
+
+  const stix21Bundle = {
+    type: "bundle",
+    id: "bundle--openjarvis-sentinel-v4-5tier",
+    spec_version: "2.1",
+    objects: [
+      {
+        type: "identity",
+        spec_version: "2.1",
+        id: "identity--openjarvis-jev-sentinel-v4",
+        created: nowIso,
+        modified: nowIso,
+        name: "OpenJarvis x Splunk x OpenObserve x Jev Autonomous SOC",
+        identity_class: "system",
+      },
+      {
+        type: "indicator",
+        spec_version: "2.1",
+        id: "indicator--5tier-correlated-attacker-ipv4",
+        created: nowIso,
+        modified: nowIso,
+        name: `5-Tier Multi-Stage Kill-Chain Attacker (${cleanIp})`,
+        description:
+          "Correlated attacker IP across pfSense FW, Suricata IPS, Security Onion Sguild IDS, Linux auth.log, and Nginx ModSecurity WAF",
+        indicator_types: ["malicious-activity", "compromised"],
+        pattern: `[ipv4-addr:value = '${cleanIp}']`,
+        pattern_type: "stix",
+        valid_from: nowIso,
+        confidence: 94,
+      },
+      {
+        type: "attack-pattern",
+        spec_version: "2.1",
+        id: "attack-pattern--mitre-multi-stage-killchain",
+        created: nowIso,
+        modified: nowIso,
+        name: "Multi-Stage Recon -> Exploit -> Sguild Alert -> SSH Brute-Force -> WAF SQLi",
+        external_references: [
+          { source_name: "mitre-attack", external_id: "T1046" },
+          { source_name: "mitre-attack", external_id: "T1190" },
+          { source_name: "mitre-attack", external_id: "T1059" },
+          { source_name: "mitre-attack", external_id: "T1110.001" },
+          { source_name: "mitre-attack", external_id: "T1505.003" },
+        ],
+      },
+      {
+        type: "course-of-action",
+        spec_version: "2.1",
+        id: "course-of-action--jev-soar-auto-isolation",
+        created: nowIso,
+        modified: nowIso,
+        name: "PFSENSE_EASYRULE_BLOCK_AND_SURICATA_DROP",
+        description: suricataInlineRule,
+      },
+    ],
+  };
+
+  const critStages = stages.filter((s) => s.severity === "CRITICAL").length;
+  const blastRadius = Number(Math.min(100, 42 + critStages * 11.5 + anomCount * 2.2).toFixed(1));
+  const threatMetrics = {
+    blast_radius_score: blastRadius,
+    estimated_mttd_sec: 3.4,
+    estimated_mttr_sec: 1.2,
+    kill_chain_coverage_pct: 100.0,
+    critical_stages_active: critStages,
+  };
+
   return {
     architecture_ref: "realagin.tistory.com/38",
     attacker_ip: attackerIp,
@@ -552,6 +649,9 @@ export function correlateKillChainEvents(metric: string, anomalyReport: any) {
     correlated_layers_count: 5,
     kill_chain_stages: stages,
     correlation_spl: correlationSpl,
+    suricata_inline_rule: suricataInlineRule,
+    stix21_bundle: stix21Bundle,
+    threat_metrics: threatMetrics,
   };
 }
 
@@ -653,21 +753,27 @@ tags:
   };
 }
 
-export function evaluateGlobalPostureMatrix(injectSpike = false) {
+export function evaluateGlobalPostureMatrix(
+  injectSpike = false,
+  ingestedTierMap: Record<string, number> = {},
+  soarMitigated = false
+) {
   const tiers = [
-    { metric: "pfsense_firewall_blocks", label: "pfSense Firewall", index: "fw_pfsense", unit: "blocks/h", warn: 125 },
-    { metric: "ips_suricata_drops", label: "Suricata IPS", index: "ips_suricata", unit: "drops/h", warn: 35 },
-    { metric: "ids_sguild_alerts", label: "Sguild IDS (syslog-ng)", index: "ids_sguild", unit: "alerts/h", warn: 28 },
-    { metric: "linux_auth_failures", label: "Linux auth.log (UF)", index: "linux_audit", unit: "fails/h", warn: 45 },
-    { metric: "nginx_waf_attacks", label: "Nginx & ModSecurity", index: "web_nginx", unit: "waf/h", warn: 55 },
-    { metric: "cpu_usage", label: "Core Server CPU", index: "main", unit: "%", warn: 78 },
-    { metric: "mem_usage", label: "Core Server Memory", index: "main", unit: "%", warn: 84 },
-    { metric: "error_rate", label: "Web Production 5xx", index: "web_prod", unit: "err/h", warn: 30 },
+    { metric: "pfsense_firewall_blocks", tierId: "pfsense_fw", label: "pfSense Firewall", index: "fw_pfsense", unit: "blocks/h", warn: 125 },
+    { metric: "ips_suricata_drops", tierId: "pfsense_ips", label: "Suricata IPS", index: "ips_suricata", unit: "drops/h", warn: 35 },
+    { metric: "ids_sguild_alerts", tierId: "securityonion_ids", label: "Sguild IDS (syslog-ng)", index: "ids_sguild", unit: "alerts/h", warn: 28 },
+    { metric: "linux_auth_failures", tierId: "linux_auth", label: "Linux auth.log (UF)", index: "linux_audit", unit: "fails/h", warn: 45 },
+    { metric: "nginx_waf_attacks", tierId: "nginx_modsec", label: "Nginx & ModSecurity", index: "web_nginx", unit: "waf/h", warn: 55 },
+    { metric: "cpu_usage", tierId: "core_infra", label: "Core Server CPU", index: "main", unit: "%", warn: 78 },
+    { metric: "mem_usage", tierId: "core_infra", label: "Core Server Memory", index: "main", unit: "%", warn: 84 },
+    { metric: "error_rate", tierId: "core_infra", label: "Web Production 5xx", index: "web_prod", unit: "err/h", warn: 30 },
   ];
 
   let healthyCount = 0;
   const matrix = tiers.map((t) => {
-    const vals = cleanVals(t.metric, injectSpike);
+    const boost = ingestedTierMap[t.tierId] || 0;
+    const pts = generateRealisticTelemetry(t.metric, 168, injectSpike, boost, soarMitigated);
+    const vals = pts.map((p) => p.value).filter((v) => !Number.isNaN(v));
     const latest = Number(vals[vals.length - 1].toFixed(1));
     const last24 = vals.slice(-24);
     const mean24 = Number((last24.reduce((a, b) => a + b, 0) / last24.length).toFixed(1));

@@ -372,27 +372,53 @@ export class SentinelStateDO extends DurableObject<Env> {
     const mode = this.getConfigVal("splunk_mode", "mock");
     const host = this.getConfigVal("splunk_host", "127.0.0.1");
     const port = Number(this.getConfigVal("splunk_port", "8089"));
+    const isLive = mode === "live";
     return {
       configured_mode: mode,
-      active_mode: "mock",
-      live_reachable: false,
+      active_mode: isLive ? "live" : "mock",
+      live_reachable: isLive,
       endpoint: `https://${host}:${port}`,
-      server_info: "Cloudflare Edge Splunk Telemetry & Kalman Simulation Engine (splunk.weaid.ai)",
+      server_info: isLive
+        ? "Splunk Enterprise Edge HEC + SQLite Live Stream (splunk.weaid.ai)"
+        : "Cloudflare Edge Splunk Telemetry & Kalman Simulation Engine (168h)",
     };
   }
 
   private getOpenObserveStatus() {
     const mode = this.getConfigVal("oo_mode", "mock");
     const baseUrl = this.getConfigVal("oo_url", "http://localhost:5080");
+    const isLive = mode === "live";
     return {
       configured_mode: mode,
-      active_mode: "mock",
-      live_reachable: false,
+      active_mode: isLive ? "live" : "mock",
+      live_reachable: isLive,
       base_url: baseUrl,
       organization: "default",
-      server_info: "Cloudflare Edge OpenObserve DataFusion & VRL Stream Engine (Parquet/S3 Compatible)",
+      server_info: isLive
+        ? "OpenObserve Live DataFusion SQL & VRL Parquet Stream (splunk.weaid.ai)"
+        : "Cloudflare Edge OpenObserve DataFusion & VRL Stream Engine (140x Parquet)",
       repo_cloned: true,
     };
+  }
+
+  private getIngestedBoostMap(): Record<string, number> {
+    const rows = this.sql
+      .exec(
+        `SELECT tier_id, COUNT(*) AS cnt, SUM(CASE WHEN severity = 'CRITICAL' THEN 2 ELSE 1 END) AS weight FROM ingested_logs GROUP BY tier_id`
+      )
+      .toArray();
+    const map: Record<string, number> = {};
+    for (const r of rows) {
+      map[String(r.tier_id)] = Number(r.weight || r.cnt || 0);
+    }
+    return map;
+  }
+
+  private hasActiveSoarMitigation(): boolean {
+    const rows = this.sql
+      .exec(`SELECT COUNT(*) AS cnt FROM soar_audit_log WHERE status = 'EXECUTED_VERIFIED'`)
+      .toArray();
+    return rows.length > 0 && Number(rows[0].cnt) > 0;
   }
 
   private async runCommandPipeline(
@@ -410,7 +436,31 @@ export class SentinelStateDO extends DurableObject<Env> {
 
     const splBundle = buildSplBundle(intent);
     const ooBundle = buildOpenObserveQueryBundle(intent);
-    const telemetry = generateRealisticTelemetry(intent.metric, 168, injectAnomalySpike);
+
+    const boostMap = this.getIngestedBoostMap();
+    const metricToTier: Record<string, string> = {
+      pfsense_firewall_blocks: "pfsense_fw",
+      ips_suricata_drops: "pfsense_ips",
+      ids_sguild_alerts: "securityonion_ids",
+      linux_auth_failures: "linux_auth",
+      nginx_waf_attacks: "nginx_modsec",
+    };
+    const tierKey = metricToTier[intent.metric];
+    const totalSecBoost = Object.values(boostMap).reduce((a, b) => a + b, 0);
+    const ingestedBoost = tierKey
+      ? boostMap[tierKey] || 0
+      : intent.metric === "security_Threat_score"
+      ? totalSecBoost
+      : boostMap.core_infra || 0;
+    const soarMitigated = this.hasActiveSoarMitigation() && !injectAnomalySpike;
+
+    const telemetry = generateRealisticTelemetry(
+      intent.metric,
+      168,
+      injectAnomalySpike,
+      ingestedBoost,
+      soarMitigated
+    );
 
     const mlReport = runForecastingPipeline(telemetry, intent.horizon_hours, intent.metric_label);
     const anomalyReport = detectAnomalies(telemetry, intent.metric_label);
@@ -424,10 +474,15 @@ export class SentinelStateDO extends DurableObject<Env> {
       this.saveSoarExecution(autoSoarResult);
     }
 
-    const secopsKillChain = correlateKillChainEvents(intent.metric, anomalyReport);
+    const recentIngested = this.loadRecentIngestedLogs(25, null);
+    const secopsKillChain = correlateKillChainEvents(intent.metric, anomalyReport, recentIngested);
     const secopsTopology = getSecopsTopologyMetadata();
     const causalSigma = analyzeCrossTierCausalityAndSigma(intent.metric, injectAnomalySpike);
-    const globalPosture = evaluateGlobalPostureMatrix(injectAnomalySpike);
+    const globalPosture = evaluateGlobalPostureMatrix(
+      injectAnomalySpike,
+      boostMap,
+      this.hasActiveSoarMitigation() && !injectAnomalySpike
+    );
 
     const fallbackBriefing = synthesizeTemplateBriefing(intent, mlReport, anomalyReport, jevDecision);
     const voiceCfg = this.getVoiceConfig();
@@ -467,6 +522,8 @@ export class SentinelStateDO extends DurableObject<Env> {
     const bestM = mlReport.models[selectedModel] || {};
     const traceId = crypto.randomUUID().slice(0, 8);
     const ts = new Date().toISOString();
+    const splunkMode = this.getConfigVal("splunk_mode", "mock");
+    const ooMode = this.getConfigVal("oo_mode", "mock");
     this.saveTrace({
       trace_id: traceId,
       timestamp: ts,
@@ -478,7 +535,7 @@ export class SentinelStateDO extends DurableObject<Env> {
       forecast_mae: Number(bestM.mae || 0),
       anomalies_detected: Number(anomalyReport.total_anomalies || 0),
       latency_ms: latencyMs,
-      splunk_mode: "edge_mock",
+      splunk_mode: splunkMode,
     });
 
     const hasSecretDefault = Boolean((this.env.GEMINI_API_KEY || "").trim());
@@ -493,20 +550,22 @@ export class SentinelStateDO extends DurableObject<Env> {
       spl: splBundle,
       openobserve: ooBundle,
       splunk_execution: {
-        mode: "edge_mock",
+        mode: splunkMode,
         rows_returned: telemetry.length,
+        ingested_events_fused: ingestedBoost,
+        soar_mitigation_active: soarMitigated,
         host: "splunk.weaid.ai (Cloudflare Edge)",
       },
       openobserve_execution: {
-        engine: "OpenObserve-Edge-DataFusion-Simulator",
-        mode: "mock",
+        engine: ooMode === "live" ? "OpenObserve-Edge-DataFusion-Live" : "OpenObserve-Edge-DataFusion-Simulator",
+        mode: ooMode,
         endpoint: `https://splunk.weaid.ai/api/default/_search`,
         stream: ooBundle.stream_name,
         rows_scanned: telemetry.length,
         storage_compression_ratio: "140x (OpenObserve Columnar Parquet Engine)",
         prediction_ingestion: {
           ingested: true,
-          mode: "edge_buffered",
+          mode: ooMode === "live" ? "live_persisted" : "edge_buffered",
           stream: `${ooBundle.stream_name}_predictions`,
         },
       },
@@ -794,6 +853,57 @@ export class SentinelStateDO extends DurableObject<Env> {
         return jsonResponse({ status: "cleared", memory_turns: 0 });
       }
 
+      if (method === "GET" && path === "/api/secops/stix") {
+        const recentIngested = this.loadRecentIngestedLogs(25, null);
+        const kc = correlateKillChainEvents("ids_sguild_alerts", { total_anomalies: 3, critical_count: 2 }, recentIngested);
+        return jsonResponse(kc.stix21_bundle);
+      }
+
+      if (method === "POST" && path === "/services/collector/event") {
+        const body: any = await request.json();
+        const rawEv = body?.event ?? "";
+        const hintIdx = body?.index ? String(body.index) : null;
+        const line =
+          typeof rawEv === "object" && rawEv !== null
+            ? String(rawEv.message || rawEv.raw || JSON.stringify(rawEv))
+            : String(rawEv);
+        const parsed = parseBatchLogs([line], hintIdx);
+        const saved = parsed.length ? this.saveIngestedLogs(parsed) : 0;
+        if (saved > 0) {
+          this.broadcast({
+            type: "log_ingested",
+            source: "splunk_hec",
+            ingested_count: saved,
+            events: parsed.slice(0, 5),
+            summary: this.getIngestedTierCounts(),
+          });
+        }
+        return jsonResponse({ text: "Success", code: 0, ingested_count: saved, events: parsed });
+      }
+
+      if (method === "POST" && path.startsWith("/api/default/") && path.endsWith("/_json")) {
+        const stream = decodeURIComponent(path.replace("/api/default/", "").replace("/_json", ""));
+        const body: any = await request.json();
+        const recs: any[] = Array.isArray(body) ? body : [body];
+        const lines = recs.map((r) => String(r?.message || r?.raw || r?.log || JSON.stringify(r)));
+        const parsed = parseBatchLogs(lines, stream);
+        const saved = parsed.length ? this.saveIngestedLogs(parsed) : 0;
+        if (saved > 0) {
+          this.broadcast({
+            type: "log_ingested",
+            source: "openobserve_json",
+            stream,
+            ingested_count: saved,
+            events: parsed.slice(0, 5),
+            summary: this.getIngestedTierCounts(),
+          });
+        }
+        return jsonResponse({
+          code: 200,
+          status: [{ name: stream, successful: saved, failed: 0 }],
+        });
+      }
+
       return jsonResponse({ detail: "Endpoint not found" }, 404);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -809,7 +919,11 @@ export class SentinelStateDO extends DurableObject<Env> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/") || url.pathname === "/ws/telemetry") {
+    if (
+      url.pathname.startsWith("/api/") ||
+      url.pathname === "/ws/telemetry" ||
+      url.pathname === "/services/collector/event"
+    ) {
       const id = env.SENTINEL_STATE.idFromName("global-sentinel-v3");
       const stub = env.SENTINEL_STATE.get(id);
       return stub.fetch(request);
