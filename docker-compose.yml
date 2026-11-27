@@ -1,0 +1,54 @@
+version: "3.8"
+
+services:
+  splunk:
+    image: splunk/splunk:latest
+    container_name: openjarvis-splunk
+    hostname: splunk-enterprise
+    environment:
+      - SPLUNK_START_ARGS=--accept-license
+      - SPLUNK_GENERAL_TERMS=--accept-sgt-current-at-splunk-com
+      - SPLUNK_PASSWORD=${SPLUNK_PASSWORD:-OpenJarvis2026!}
+      - SPLUNK_HEC_TOKEN=${SPLUNK_HEC_TOKEN:-00000000-0000-0000-0000-000000000000}
+    ports:
+      - "8000:8000"   # Splunk Web UI
+      - "8088:8088"   # HTTP Event Collector (HEC)
+      - "8089:8089"   # Splunk REST Management API
+      - "9997:9997"   # Splunk Forwarder Receiver
+    volumes:
+      - splunk-var:/opt/splunk/var
+      - splunk-etc:/opt/splunk/etc
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: openjarvis-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    container_name: openjarvis-openobserve
+    environment:
+      - ZO_ROOT_USER_EMAIL=${OPENOBSERVE_USER:-root@openjarvis.ai}
+      - ZO_ROOT_USER_PASSWORD=${OPENOBSERVE_PASSWORD:-OpenJarvis2026!}
+      - ZO_DATA_DIR=/data
+    ports:
+      - "5080:5080"   # OpenObserve Web UI, DataFusion SQL Search & JSON/OTLP Ingestion API
+    volumes:
+      - openobserve-data:/data
+    restart: unless-stopped
+
+volumes:
+  splunk-var:
+  splunk-etc:
+  ollama-data:
+  openobserve-data:

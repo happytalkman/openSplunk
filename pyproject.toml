@@ -1,0 +1,18 @@
+[project]
+name = "openjarvis-splunk"
+version = "1.0.0"
+description = "OpenJarvis + Splunk On-Device Voice Conversational Natural Language Analytics & Predictive ML Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "pydantic>=2.6.0",
+    "numpy>=1.26.0",
+    "httpx>=0.27.0",
+    "pyyaml>=6.0.1",
+    "python-dotenv>=1.0.1",
+]
+
+[tool.uv]
+managed = true

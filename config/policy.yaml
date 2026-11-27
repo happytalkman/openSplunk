@@ -1,0 +1,43 @@
+# OpenJarvis Core Policy & Capability RBAC Configuration
+# Inspired by open-jarvis/OpenJarvis 5-Primitive Architecture
+version: "1.0"
+agent_name: "OpenJarvis-Splunk-Sentinel"
+
+rbac:
+  default_role: "secops_analyst"
+  roles:
+    secops_analyst:
+      allowed_tools:
+        - "splunk.nl2spl"
+        - "splunk.execute_query"
+        - "splunk.predict_spl"
+        - "ml.time_series_forecast"
+        - "ml.anomaly_detection"
+        - "ml.compare_models"
+        - "voice.briefing"
+        - "splunk.ingest_hec"
+      restricted_spl_commands:
+        - "delete"
+        - "outputlookup"
+        - "collect"
+        - "script"
+        - "sendemail"
+      allow_live_docker_switch: true
+
+intelligence:
+  primary_model: "jarvis-splunk-hybrid-v1"
+  fallback_chain:
+    - "ollama/llama3.1:8b"
+    - "cloud/gemini-2.5-flash"
+    - "local/deterministic-nl2spl-engine"
+  context_window: 32768
+  privacy_mode: "local_first"
+
+learning:
+  trace_logging: true
+  evaluate_metrics:
+    - "latency_ms"
+    - "spl_validity"
+    - "forecast_rmse"
+    - "forecast_mae"
+    - "anomaly_f1"

@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPEN.JARVIS × SPLUNK × JEV // Gemini Neural Voice &amp; System-One Predictive Platform</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #050b14;
+      --bg-panel: rgba(9, 20, 38, 0.88);
+      --cyan: #00f0ff;
+      --cyan-dim: rgba(0, 240, 255, 0.22);
+      --blue: #0088ff;
+      --purple: #b866ff;
+      --amber: #ffb800;
+      --red: #ff3366;
+      --emerald: #00ff9d;
+      --text-main: #e2f4ff;
+      --text-muted: #7aa2c4;
+      --border-glow: 0 0 14px rgba(0, 240, 255, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.08) 0%, transparent 35%),
+        radial-gradient(circle at 85% 80%, rgba(184, 102, 255, 0.08) 0%, transparent 40%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: var(--text-main);
+      font-family: 'Pretendard', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--cyan-dim);
+      background: rgba(5, 12, 24, 0.94);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .arc-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 15px var(--cyan), inset 0 0 10px var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+
+    .arc-logo::after {
+      content: '';
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px var(--cyan), inset 0 0 8px var(--cyan); transform: scale(1); }
+      50% { box-shadow: 0 0 24px var(--cyan), inset 0 0 16px var(--cyan); transform: scale(1.06); }
+    }
+
+    .brand-title h1 {
+      font-size: 1.12rem;
+      letter-spacing: 1.4px;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .brand-title p {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--cyan-dim);
+      background: rgba(0, 240, 255, 0.07);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .badge.live {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(0, 255, 157, 0.09);
+    }
+
+    .badge.purple {
+      border-color: var(--purple);
+      color: #dfb3ff;
+      background: rgba(184, 102, 255, 0.14);
+    }
+
+    .badge.warn {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(255, 184, 0, 0.1);
+    }
+
+    .badge.crit {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(255, 51, 102, 0.14);
+    }
+
+    /* Main Grid Layout */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 18px;
+      padding: 18px 24px;
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1200px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: var(--border-glow);
+      position: relative;
+    }
+
+    .panel.jev-panel {
+      border-color: rgba(184, 102, 255, 0.45);
+      box-shadow: 0 0 18px rgba(184, 102, 255, 0.18);
+    }
+
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.14);
+      padding-bottom: 8px;
+      gap: 8px;
+    }
+
+    /* Gemini Neural Voice Setup Card */
+    .gemini-config-card {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.08), rgba(184, 102, 255, 0.09));
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .config-label {
+      font-size: 0.74rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .config-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    /* Voice Core Reactor */
+    .voice-core-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 10px;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.11) 0%, transparent 70%);
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .reactor-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 3px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--cyan);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.3), inset 0 0 15px rgba(0, 240, 255, 0.2);
+    }
+
+    .reactor-btn:hover {
+      transform: scale(1.06);
+      background: rgba(0, 240, 255, 0.18);
+    }
+
+    .reactor-btn.listening {
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 0 32px var(--red), inset 0 0 20px var(--red);
+      animation: listeningPulse 1s infinite;
+    }
+
+    .reactor-btn.speaking {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      box-shadow: 0 0 32px var(--emerald), inset 0 0 20px var(--emerald);
+    }
+
+    @keyframes listeningPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .voice-status-text {
+      margin-top: 10px;
+      font-size: 0.81rem;
+      color: var(--cyan);
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Command Input & Buttons (No wrapping bug!) */
+    .cmd-input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .cmd-input {
+      flex: 1;
+      background: rgba(3, 10, 22, 0.92);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 6px;
+      padding: 9px 11px;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .cmd-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.22), rgba(0, 136, 255, 0.25));
+      border: 1px solid var(--cyan);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.81rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:hover {
+      background: rgba(0, 240, 255, 0.35);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+    }
+
+    .btn-sm {
+      padding: 5px 11px;
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      text-align: left;
+      background: rgba(0, 240, 255, 0.05);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.77rem;
+      cursor: pointer;
+      transition: all 0.18s;
+      line-height: 1.35;
+    }
+
+    .chip:hover {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--cyan);
+    }
+
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    select {
+      background: #061326;
+      color: var(--cyan);
+      border: 1px solid var(--cyan-dim);
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 0.77rem;
+    }
+
+    .briefing-box {
+      background: rgba(0, 240, 255, 0.06);
+      border-left: 3px solid var(--cyan);
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      line-height: 1.58;
+      color: #d6f5ff;
+      margin-bottom: 14px;
+    }
+
+    /* Right Workspace Column */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: rgba(4, 14, 28, 0.9);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .kpi-value {
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.72rem;
+      color: var(--emerald);
+      margin-top: 3px;
+    }
+
+    /* Jev System-One Judgment Grid */
+    .jev-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1100px) {
+      .jev-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .jev-card {
+      background: rgba(14, 10, 32, 0.82);
+      border: 1px solid rgba(184, 102, 255, 0.32);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .jev-card-header {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #dfb3ff;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .prob-bar-row {
+      margin-bottom: 7px;
+      font-size: 0.75rem;
+    }
+
+    .prob-bar-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 3px;
+      color: #cfe6ff;
+    }
+
+    .prob-bar-bg {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      border-radius: 4px;
+    }
+
+    /* SPL Terminal Box */
+    .spl-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .spl-tab {
+      background: rgba(0, 240, 255, 0.06);
+      border: 1px solid var(--cyan-dim);
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+
+    .spl-tab.active {
+      background: rgba(0, 240, 255, 0.22);
+      color: var(--cyan);
+      border-color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .spl-code {
+      background: #02070f;
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      border-radius: 6px;
+      padding: 11px;
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.81rem;
+      color: var(--emerald);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    .chart-wrapper {
+      height: 310px;
+      width: 100%;
+      position: relative;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1100px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.12);
+    }
+
+    th {
+      color: var(--cyan);
+      font-weight: 600;
+      background: rgba(0, 240, 255, 0.05);
+    }
+
+    tr.selected-row {
+      background: rgba(0, 255, 157, 0.11);
+      font-weight: 600;
+    }
+
+    .anomaly-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 255px;
+      overflow-y: auto;
+    }
+
+    .anomaly-item {
+      padding: 9px 11px;
+      border-radius: 6px;
+      background: rgba(255, 51, 102, 0.08);
+      border-left: 3px solid var(--red);
+      font-size: 0.77rem;
+      line-height: 1.4;
+    }
+
+    .anomaly-item.WARNING {
+      background: rgba(255, 184, 0, 0.08);
+      border-left-color: var(--amber);
+    }
+
+    .stat-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 0.73rem;
+    }
+
+    .stat-pill {
+      background: rgba(0, 136, 255, 0.12);
+      border: 1px solid rgba(0, 136, 255, 0.35);
+      padding: 4px 9px;
+      border-radius: 4px;
+      color: #b8dcff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HUD HEADER -->
+  <header>
+    <div class="brand">
+      <div class="arc-logo"></div>
+      <div class="brand-title">
+        <h1>OPEN.JARVIS × SPLUNK × JEV SYSTEM-ONE</h1>
+        <p>Gemini 3.x Neural Voice (STT/TTS) + Jev RLCD Predictive Judgment + Splunk ML Platform</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div class="badge purple" id="voiceEngineBadge">🎙️ VOICE: Web Speech (Gemini 키 입력 시 Neural 전환)</div>
+      <div class="badge live" id="splunkModeBadge">● SPLUNK: SIMULATOR (168h)</div>
+      <div class="badge live" id="openObserveBadge">● OPENOBSERVE: DATAFUSION SQL (140x Parquet)</div>
+      <div class="badge live" id="wsStatusBadge">● WS: CONNECTING...</div>
+      <div class="badge" id="riskBadge">RISK: NORMAL</div>
+      <div class="badge" id="latencyBadge">LATENCY: -- ms</div>
+      <label class="badge" style="cursor:pointer; border-color:var(--emerald); color:var(--emerald);">
+        <input type="checkbox" id="handsFreeWakeCheck" onchange="toggleHandsFreeWakeWord()" /> 🗣️ 핸즈프리 "자비스" 호출
+      </label>
+      <label class="badge" style="cursor:pointer; border-color:var(--amber); color:var(--amber);">
+        <input type="checkbox" id="sentinelAutoCheck" onchange="toggleAutonomousSentinel()" /> 🛰️ 자율 센티넬 순찰 (30s)
+      </label>
+      <button class="btn btn-sm" onclick="downloadExecutiveReport()">📄 감사 보고서(.md) 다운로드</button>
+      <button class="btn btn-sm" onclick="toggleSplunkMode()">Splunk 모드 전환</button>
+    </div>
+  </header>
+
+  <!-- MAIN HUD WORKSPACE -->
+  <div class="dashboard">
+
+    <!-- LEFT PANEL: GEMINI NEURAL VOICE CONFIG & JARVIS VOICE CORE -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>JARVIS NEURAL VOICE HUD</span>
+        <label style="cursor:pointer; font-size:0.74rem; white-space:nowrap;">
+          <input type="checkbox" id="ttsEnabled" checked /> 음성 브리핑(TTS)
+        </label>
+      </div>
+
+      <!-- Gemini API Key & Studio Voice Selector Card -->
+      <div class="gemini-config-card">
+        <div class="config-label">
+          <span>✨ GEMINI NEURAL STT / TTS 엔진</span>
+          <span id="geminiKeyStatus" style="color:var(--emerald);">● 기본 API 키 활성 (Charon)</span>
+        </div>
+        <div id="geminiKeyInputRow" style="display:none;">
+          <div style="font-size:0.73rem; color:var(--red); margin-bottom:5px;" id="geminiErrorMsg">
+            기본 Gemini API 키 인증 또는 쿼터 문제가 감지되었습니다. 새 API 키를 입력해 주세요:
+          </div>
+          <div class="config-row">
+            <input
+              type="password"
+              id="geminiApiKeyInput"
+              class="cmd-input"
+              placeholder="새 Gemini API Key 입력 (AIza...)"
+              style="font-size:0.78rem; padding:7px 9px;"
+            />
+            <button class="btn btn-sm" onclick="saveGeminiConfig()">API 키 적용</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem; color:var(--text-muted);">
+          <span style="white-space:nowrap; flex-shrink:0;">스튜디오 보이스:</span>
+          <select id="geminiVoiceSelect" onchange="saveGeminiConfig()" style="flex:1; min-width:0;">
+            <option value="Charon" selected>Charon (중후하고 침착한 JARVIS 보이스 - 추천)</option>
+            <option value="Kore">Kore (명료하고 단호한 브리핑 보이스)</option>
+            <option value="Fenrir">Fenrir (깊이 있는 남성 분석가 보이스)</option>
+            <option value="Aoede">Aoede (자연스럽고 부드러운 여성 AI 보이스)</option>
+            <option value="Puck">Puck (생동감 있는 빠른 응답 보이스)</option>
+          </select>
+          <button class="btn btn-sm" style="padding:4px 8px; font-size:0.70rem;" onclick="toggleManualKeyRow()" title="API 키 수동 변경">키 변경</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem; color:var(--text-muted); margin-top:7px;">
+          <span style="white-space:nowrap; flex-shrink:0;">LLM 브리핑 엔진:</span>
+          <select id="llmEngineSelect" onchange="saveLlmEngineConfig()" style="flex:1; min-width:0;">
+            <option value="hybrid_auto" selected>Gemini 3.8 Flash + Jev System-One + Local Hybrid (자동 폴백)</option>
+            <option value="ollama">Ollama 로컬 LLM (llama3.1:8b @ localhost:11434)</option>
+            <option value="local_deterministic">On-Device 로컬 초고속 결정론 엔진 (0ms)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Arc Reactor Voice Trigger + Live Interim Transcript Display -->
+      <div class="voice-core-box">
+        <button class="reactor-btn" id="micBtn" onclick="toggleVoiceCapture()" title="클릭하여 실시간 음성 인식 시작/중지">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <span style="font-size:0.68rem; margin-top:4px;">VOICE MIC</span>
+        </button>
+        <div class="voice-status-text" id="voiceStatus">대기 중 — 마이크 버튼을 누르고 말씀하시면 실시간으로 전사됩니다</div>
+        <div id="liveTranscriptPreview" style="margin-top:8px; padding:7px 11px; border-radius:6px; background:rgba(0,240,255,0.09); border:1px dashed rgba(0,240,255,0.35); font-size:0.82rem; color:#00ff9d; width:100%; text-align:center; display:none;">
+          🎙️ 실시간 전사 대기 중...
+        </div>
+      </div>
+
+      <!-- Natural Language Command Input -->
+      <div class="cmd-input-group">
+        <input
+          type="text"
+          id="queryInput"
+          class="cmd-input"
+          placeholder="예: 자비스, 서버 CPU 사용률 향후 24시간 예측하고 브리핑해줘"
+          onkeydown="if(event.key==='Enter') runJarvisCommand()"
+        />
+        <button class="btn" onclick="runJarvisCommand()">분석 실행</button>
+      </div>
+
+      <!-- Horizon & Incident Simulation Controls -->
+      <div class="control-row">
+        <div>
+          예측 범위:
+          <select id="horizonSelect">
+            <option value="">자동 감지 (NL)</option>
+            <option value="12">12시간</option>
+            <option value="24" selected>24시간</option>
+            <option value="48">48시간</option>
+            <option value="72">72시간</option>
+          </select>
+        </div>
+        <label style="cursor:pointer; color:#ff99b3;">
+          <input type="checkbox" id="injectSpikeCheck" /> 실시간 이상 스파이크 주입
+        </label>
+      </div>
+
+      <!-- Quick Voice Scenario Presets -->
+      <div style="font-size:0.74rem; color:var(--text-muted); margin-bottom:6px;">원클릭 통합 보안 로그(realagin.tistory.com/38) &amp; 인프라 예측 프리셋:</div>
+      <div class="preset-chips">
+        <button class="chip" onclick="runPreset('자비스, pfSense 방화벽 차단 로그와 Suricata IPS 공격 탐지 추이를 분석하고 향후 24시간 예측해줘', true)">
+          🔥 "자비스, pfSense 방화벽 차단 로그와 IPS 탐지 추이 24시간 예측해줘"
+        </button>
+        <button class="chip" onclick="runPreset('자비스, Security Onion Sguild IDS의 Alert Received 침입 탐지 로그를 syslog-ng로 조회하고 공격 급증을 예측해줘', true)">
+          🧅 "자비스, Security Onion Sguild IDS 침입 탐지 로그 분석 및 공격 예측해줘"
+        </button>
+        <button class="chip" onclick="runPreset('자비스, Universal Forwarder로 수집된 리눅스 auth.log SSH 인증 실패 감사 로그를 분석하고 24시간 추이를 브리핑해줘', false)">
+          🐧 "자비스, 리눅스 auth.log SSH 인증 실패 감사 로그 24시간 예측해줘"
+        </button>
+        <button class="chip" onclick="runPreset('자비스, Nginx access.log 및 ModSecurity 웹 방화벽 SQL 인젝션 차단 로그를 조회하고 48시간 장애 위험을 판단해줘', true)">
+          🛡️ "자비스, Nginx &amp; ModSecurity 웹 방화벽 공격 로그 48시간 예측해줘"
+        </button>
+        <button class="chip" onclick="runPreset('자비스, 메인 서버 CPU 사용률 추이를 분석하고 향후 24시간 부하 예측과 제브 의사결정 판단을 브리핑해줘', false)">
+          🎙️ "자비스, 서버 CPU 사용률 향후 24시간 예측 및 Jev 판단 브리핑해줘"
+        </button>
+      </div>
+
+      <!-- JARVIS Voice Briefing Transcript -->
+      <div class="panel-title" style="margin-top:8px;">
+        <span>JARVIS CONVERSATIONAL BRIEFING</span>
+        <button class="btn btn-sm" onclick="speakCurrentBriefing()">🔊 다시 듣기</button>
+      </div>
+      <div class="briefing-box" id="briefingBox">
+        시스템 초기화 중입니다...
+      </div>
+      <audio id="neuralAudioPlayer" style="display:none;"></audio>
+
+      <!-- OpenJarvis 5-Primitive Learning Telemetry -->
+      <div class="panel-title">
+        <span>OPENJARVIS 5-PRIMITIVE TELEMETRY</span>
+      </div>
+      <div class="stat-pills" id="primitiveTelemetry">
+        <span class="stat-pill">누적 분석: 0회</span>
+        <span class="stat-pill">평균 지연: -- ms</span>
+        <span class="stat-pill">평균 RMSE: --</span>
+      </div>
+
+      <!-- Multi-Turn Conversational Memory Log -->
+      <div class="panel-title" style="margin-top:14px;">
+        <span>MULTI-TURN VOICE DIALOGUE MEMORY</span>
+        <button class="btn btn-sm" style="padding:3px 7px; font-size:0.68rem;" onclick="clearDialogueMemory()">메모리 초기화</button>
+      </div>
+      <div id="dialogueMemoryFeed" style="display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto; font-size:0.75rem;"></div>
+    </div>
+
+    <!-- RIGHT WORKSPACE -->
+    <div class="right-col">
+
+      <!-- Top KPI Cards -->
+      <div id="globalPostureBar" style="display:grid; grid-template-columns:repeat(8, 1fr); gap:8px;"></div>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">분석 대상 메트릭</div>
+          <div class="kpi-value" id="kpiMetric">CPU 사용률 (%)</div>
+          <div class="kpi-sub" id="kpiIndex">index="main" sourcetype="os:metrics"</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">최적 시계열 ML 모델 (Chronological CV)</div>
+          <div class="kpi-value" id="kpiModel" style="font-size:1.02rem;">--</div>
+          <div class="kpi-sub" id="kpiError">RMSE: -- | R²: --</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">향후 예측 평균 / 최대 피크</div>
+          <div class="kpi-value" id="kpiForecast">-- / --</div>
+          <div class="kpi-sub" id="kpiTrend">추세 분석 중...</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">JEV SYSTEM-ONE 위험도 (SCORE)</div>
+          <div class="kpi-value" id="kpiJevScore" style="color:#dfb3ff;">-- / 10.0</div>
+          <div class="kpi-sub" id="kpiJevTier">정책 등급 분석 중...</div>
+        </div>
+      </div>
+
+      <!-- NEW: JEV (TypeSafe AI) SYSTEM-ONE PREDICTIVE JUDGMENT PANEL -->
+      <div class="panel jev-panel">
+        <div class="panel-title" style="color:#dfb3ff; border-bottom-color:rgba(184,102,255,0.25); flex-wrap:wrap;">
+          <span>1. JEV (TYPESAFE AI) SYSTEM-ONE PREDICTIVE JUDGMENT ENGINE (CHOICE · SCORE · NOUL)</span>
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <span id="jevCalibrationBadge" class="badge purple" style="font-size:0.70rem; padding:3px 8px;">RLCD Brier: Baseline</span>
+            <button class="btn btn-sm" style="border-color:var(--cyan); font-size:0.70rem;" onclick="submitJevFeedback(1)" title="실제 장애/위협 정탐(True Positive) 피드백으로 Jev RLCD 모델 온라인 보정">✔ 정탐(TP)</button>
+            <button class="btn btn-sm" style="border-color:var(--amber); color:var(--amber); font-size:0.70rem;" onclick="submitJevFeedback(0)" title="오탐(False Positive) 피드백으로 Jev RLCD 모델 온라인 보정">✖ 오탐(FP)</button>
+            <span id="jevPolicyBadge" style="font-size:0.74rem; color:var(--emerald);">RLCD Calibrated Decisions</span>
+            <button class="btn btn-sm" style="border-color:var(--emerald); background:rgba(0,255,157,0.18); color:var(--emerald);" onclick="executeSoarPlaybook()">⚡ Jev 권고 자동 방어(SOAR) 즉시 실행</button>
+          </div>
+        </div>
+        <div class="jev-grid">
+          <!-- Jev Choice: Recommended Action -->
+          <div class="jev-card">
+            <div class="jev-card-header">
+              <span>JEV CHOICE // 최적 운영 조치 확률 분포</span>
+              <span id="jevChoiceConf">신뢰도 --%</span>
+            </div>
+            <div id="jevChoiceHeadline" style="font-size:0.82rem; font-weight:700; color:var(--emerald); margin-bottom:8px;"></div>
+            <div id="jevChoiceBars"></div>
+          </div>
+
+          <!-- Jev Noul: Calibrated Binary Probabilities -->
+          <div class="jev-card">
+            <div class="jev-card-header">
+              <span>JEV NOUL // 보정된 이진 사건 확률 (0~100%)</span>
+              <span>RLCD P(Yes)</span>
+            </div>
+            <div id="jevNoulBars"></div>
+          </div>
+
+          <!-- Jev Score & Forecast Regime -->
+          <div class="jev-card">
+            <div class="jev-card-header">
+              <span>JEV SCORE &amp; REGIME // 위험도 루브릭 &amp; 동역학 레짐</span>
+              <span id="jevScoreVal">-- / 10</span>
+            </div>
+            <div id="jevScoreLevel" style="font-size:0.81rem; font-weight:700; color:var(--amber); margin-bottom:8px;"></div>
+            <div id="jevRegimeBars"></div>
+          </div>
+        </div>
+        <div id="soarExecutionConsole" style="display:none; margin-top:12px; padding:10px 12px; border-radius:6px; background:#030c18; border:1px solid var(--emerald); font-family:'Cascadia Code',Consolas,monospace; font-size:0.77rem; color:var(--emerald); line-height:1.45;"></div>
+      </div>
+
+      <!-- Time-Series Forecast & Confidence Interval Chart -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>2. TIME-SERIES FORECASTING &amp; STL DECOMPOSITION (95% CONFIDENCE INTERVAL)</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:0.73rem; color:var(--text-muted);" id="splitSummaryLabel">Chronological Split: Train 70% | Val 15% | Test 15%</span>
+            <button class="btn btn-sm" id="chartModeBtn" onclick="toggleChartDecompositionMode()">📊 추세·계절성·잔차(STL) 분해 보기</button>
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="forecastChart"></canvas>
+        </div>
+        <div class="stat-pills" id="stationarityPills"></div>
+      </div>
+
+      <!-- Generated Splunk SPL & OpenObserve DataFusion SQL Panel -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>3. NATURAL LANGUAGE → SPLUNK SPL &amp; OPENOBSERVE DATAFUSION SQL / VRL COMPILER (RBAC VERIFIED)</span>
+          <span style="font-size:0.73rem; color:var(--emerald);">✔ Dual Engine Active (Splunk + OpenObserve)</span>
+        </div>
+        <div class="spl-tabs">
+          <button class="spl-tab active" onclick="switchSplTab('predict_spl', this)">Splunk Native `predict` (Kalman LLP5)</button>
+          <button class="spl-tab" onclick="switchSplTab('anomaly_spl', this)">Splunk `anomalydetection` (IQR + Z)</button>
+          <button class="spl-tab" onclick="switchSplTab('mltk_spl', this)">Splunk MLTK (`fit StateSpaceForecast`)</button>
+          <button class="spl-tab" onclick="switchSplTab('kill_chain_spl', this)" style="border-color:var(--amber); color:var(--amber);">5-Tier Kill-Chain 상관분석 SPL</button>
+          <button class="spl-tab" onclick="switchSplTab('oo_datafusion_sql', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve DataFusion SQL</button>
+          <button class="spl-tab" onclick="switchSplTab('oo_anomaly_sql', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve Window Anomaly SQL</button>
+          <button class="spl-tab" onclick="switchSplTab('oo_vrl_script', this)" style="border-color:var(--purple); color:#dfb3ff;">OpenObserve VRL Function</button>
+          <button class="spl-tab" onclick="switchSplTab('uf_inputs_conf', this)" style="border-color:var(--emerald); color:var(--emerald);">Universal Forwarder `inputs.conf`</button>
+          <button class="spl-tab" onclick="switchSplTab('syslog_ng_conf', this)" style="border-color:var(--emerald); color:var(--emerald);">Sguild IDS `syslog-ng.conf`</button>
+          <button class="spl-tab" onclick="switchSplTab('sigma_rule_yaml', this)" style="border-color:#ff66b3; color:#ff99cc;">Sigma 통합 탐지 룰 (YAML)</button>
+        </div>
+        <div class="spl-code" id="splCodeDisplay">index="main" | timechart span=1h avg(cpu_load_percent) as value</div>
+        <div style="font-size:0.76rem; color:var(--text-muted); margin-top:7px;" id="splExplanation"></div>
+      </div>
+
+      <!-- NEW: 5-TIER INTEGRATED SECURITY LOG TOPOLOGY & KILL-CHAIN CORRELATOR (realagin.tistory.com/38) -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>4. 5-TIER INTEGRATED SECOPS LOG ARCHITECTURE &amp; KILL-CHAIN CORRELATION (pfSense · IPS · Sguild IDS · auth.log · Nginx)</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:0.72rem; color:var(--amber);" id="killChainAttackerBadge">Attacker IP: 203.0.113.45</span>
+            <button class="btn btn-sm" style="border-color:var(--red); background:rgba(255,51,102,0.18); color:#ff99b3;" onclick="simulateKaliRedTeamAttack()">🐉 Kali 5계층 침투 공격 시뮬레이션</button>
+          </div>
+        </div>
+        <div class="jev-grid" style="grid-template-columns: 1.1fr 0.9fr;">
+          <div class="jev-card" style="border-color:rgba(0, 240, 255, 0.28); background:rgba(5, 16, 32, 0.85);">
+            <div class="jev-card-header" style="color:var(--cyan);">
+              <span>5계층 통합 로그 수집 파이프라인 상태 (UDP 514 / syslog-ng / Universal Forwarder :9997)</span>
+            </div>
+            <div id="secopsTopologyNodes" style="display:flex; flex-direction:column; gap:7px; font-size:0.76rem;"></div>
+            <div id="causalCorrelationBars" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(0,240,255,0.16);"></div>
+          </div>
+          <div class="jev-card" style="border-color:rgba(255, 184, 0, 0.35); background:rgba(24, 14, 10, 0.78);">
+            <div class="jev-card-header" style="color:var(--amber);">
+              <span>실시간 5단계 공격 킬체인(Kill-Chain) 상관분석 타임라인</span>
+            </div>
+            <div id="killChainTimeline" style="display:flex; flex-direction:column; gap:7px; font-size:0.75rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Grid: Model Benchmark Table & Real-Time Anomaly Alerts -->
+      <div class="bottom-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span>5. MULTI-MODEL BENCHMARK &amp; BOOTSTRAPPED 95% CI</span>
+            <span style="font-size:0.72rem; color:var(--emerald);">Strict Pre-Split Scaling</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>모델명 (Model)</th>
+                <th>RMSE (95% CI)</th>
+                <th>MAE</th>
+                <th>MAPE (%)</th>
+                <th>R²</th>
+              </tr>
+            </thead>
+            <tbody id="modelTableBody"></tbody>
+          </table>
+          <div class="stat-pills" id="featureImportancePills" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>6. REAL-TIME ANOMALY DETECTION &amp; VOICE ALERT LOG</span>
+            <span id="iqrBoundsLabel" style="font-size:0.72rem; color:var(--text-muted);">IQR Bounds: --</span>
+          </div>
+          <div class="anomaly-list" id="anomalyList"></div>
+        </div>
+      </div>
+
+      <!-- NEW PANEL 7: LIVE 5-TIER RAW LOG INGESTION GATEWAY & PERSISTENT SOAR AUDIT TRAIL -->
+      <div class="bottom-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span>7A. LIVE 5-TIER RAW LOG INGESTION GATEWAY (SYSLOG · SGUILD · AUTH.LOG · NGINX)</span>
+            <span id="ingestedTotalBadge" style="font-size:0.72rem; color:var(--emerald);">SQLite WAL Persisted: 0건</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            <button class="btn btn-sm" onclick="fillRawLogSample('pfsense')">pfSense FW</button>
+            <button class="btn btn-sm" onclick="fillRawLogSample('suricata')">Suricata IPS</button>
+            <button class="btn btn-sm" onclick="fillRawLogSample('sguild')">Sguild IDS</button>
+            <button class="btn btn-sm" onclick="fillRawLogSample('auth')">Linux auth.log</button>
+            <button class="btn btn-sm" onclick="fillRawLogSample('nginx')">Nginx WAF</button>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <textarea id="rawLogTextarea" class="cmd-input" rows="2" placeholder="실제 pfSense / Suricata / Sguild / auth.log / Nginx 원시 로그 라인을 붙여넣으세요..." style="font-family:'Cascadia Code',Consolas,monospace; font-size:0.76rem; resize:vertical;"></textarea>
+            <button class="btn" onclick="submitRawLogs()">📥 실시간 로그 인제스트</button>
+          </div>
+          <div id="liveIngestedLogFeed" class="anomaly-list" style="max-height:210px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>7B. PERSISTENT SOAR AUDIT TRAIL &amp; ONE-CLICK ROLLBACK (SQLITE WAL)</span>
+            <button class="btn btn-sm" onclick="refreshSoarHistory()">🔄 이력 새로고침</button>
+          </div>
+          <div id="soarAuditHistory" class="anomaly-list" style="max-height:290px;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let currentResponse = null;
+    let currentSplTab = 'predict_spl';
+    let forecastChartInstance = null;
+    let geminiConfigured = false;
+
+    // Real-time Hybrid Speech-to-Text (Live Interim Word-by-Word Streaming + Auto-Silence Detection + Gemini Neural STT Fallback)
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let liveFinalTranscript = '';
+    let liveInterimTranscript = '';
+    let silenceTimer = null;
+
+    let recognition = null;
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRec();
+      recognition.lang = 'ko-KR';
+      recognition.continuous = false;
+      recognition.interimResults = true; // Enable live word-by-word transcription as user speaks!
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        liveFinalTranscript = '';
+        liveInterimTranscript = '';
+        document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('voiceStatus').innerText = '🎙️ 경청 중입니다... 말씀하시는 내용이 실시간으로 전사됩니다';
+        const previewEl = document.getElementById('liveTranscriptPreview');
+        previewEl.style.display = 'block';
+        previewEl.innerText = '🎙️ 말씀해 주세요...';
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        let finalTxt = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          const chunk = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTxt += chunk;
+          } else {
+            interim += chunk;
+          }
+        }
+        if (finalTxt) {
+          liveFinalTranscript += finalTxt;
+        }
+        liveInterimTranscript = interim;
+
+        const combined = (liveFinalTranscript + ' ' + liveInterimTranscript).trim();
+        if (combined) {
+          document.getElementById('queryInput').value = combined;
+          const previewEl = document.getElementById('liveTranscriptPreview');
+          previewEl.style.display = 'block';
+          previewEl.innerText = `🎙️ 실시간 전사: "${combined}"`;
+          document.getElementById('voiceStatus').innerText = `🎙️ 실시간 인식 중: "${combined}"`;
+        }
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('SpeechRecognition event:', event.error);
+        if (event.error === 'not-allowed') {
+          document.getElementById('voiceStatus').innerText = '⚠ 브라우저 주소창 좌측에서 마이크 권한을 허용해 주세요.';
+        }
+      };
+
+      recognition.onend = () => {
+        isRecording = false;
+        document.getElementById('micBtn').classList.remove('listening');
+        const finalSpoken = document.getElementById('queryInput').value.trim();
+        const previewEl = document.getElementById('liveTranscriptPreview');
+        if ((liveFinalTranscript || liveInterimTranscript) && finalSpoken) {
+          previewEl.innerText = `✔ 전사 완료: "${finalSpoken}"`;
+          document.getElementById('voiceStatus').innerText = `✔ 음성 전사 완료: "${finalSpoken}" — 분석을 시작합니다`;
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder.onstop = null;
+            mediaRecorder.stop();
+          }
+          runJarvisCommand();
+        } else if (handsFreeMode) {
+          // Automatically restart wake-word listening in hands-free mode
+          setTimeout(() => {
+            if (handsFreeMode && !isRecording) {
+              try { recognition.start(); } catch (e) {}
+            }
+          }, 600);
+        }
+      };
+    }
+
+    async function saveLlmEngineConfig() {
+      const sel = document.getElementById('llmEngineSelect').value;
+      localStorage.setItem('openjarvis_llm_engine', sel);
+      await saveGeminiConfig();
+    }
+
+    function toggleManualKeyRow() {
+      const row = document.getElementById('geminiKeyInputRow');
+      row.style.display = row.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function saveGeminiConfig() {
+      const keyInput = document.getElementById('geminiApiKeyInput').value.trim();
+      const voiceName = document.getElementById('geminiVoiceSelect').value;
+      const llmMode = document.getElementById('llmEngineSelect')?.value || 'hybrid_auto';
+
+      if (keyInput) {
+        localStorage.setItem('openjarvis_gemini_key', keyInput);
+      }
+      localStorage.setItem('openjarvis_gemini_voice', voiceName);
+
+      const res = await fetch('/api/gemini/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: keyInput, voice_name: voiceName, llm_engine_mode: llmMode })
+      });
+      const data = await res.json();
+      updateGeminiStatusUI(data.gemini_voice);
+    }
+
+    async function executeSoarPlaybook() {
+      if (!currentResponse || !currentResponse.jev_judgment) return;
+      const jev = currentResponse.jev_judgment;
+      const actCode = jev.choices.recommended_action.choice;
+      const conf = jev.choices.recommended_action.confidence;
+      const sev = jev.scores.operational_severity.score;
+
+      const consoleEl = document.getElementById('soarExecutionConsole');
+      consoleEl.style.display = 'block';
+      consoleEl.innerText = '⚡ [SOAR Engine] Jev 권고 자동 방어 플레이북을 실행 중입니다...';
+
+      const res = await fetch('/api/soar/execute', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action_code: actCode,
+          target_ip: '203.0.113.45',
+          confidence: conf,
+          severity_score: sev
+        })
+      });
+      const pb = await res.json();
+      consoleEl.innerHTML = `
+        <div style="font-weight:700; color:#00f0ff; margin-bottom:4px;">
+          ✔ [${pb.execution_id}] ${pb.title} (${pb.status}) — Target: ${pb.target_tier}
+        </div>
+        <div>실행된 보안 명령:</div>
+        ${pb.commands_executed.map(c => `<div style="color:#b8ffda;">  $ ${c}</div>`).join('')}
+        <div style="margin-top:4px; color:var(--amber);">▶ 예상 효과: ${pb.expected_impact}</div>
+      `;
+      document.getElementById('briefingBox').innerText = pb.voice_confirmation_kr;
+      playJarvisVoice({ voice_briefing: pb.voice_confirmation_kr });
+      refreshSoarHistory();
+    }
+
+    let handsFreeMode = false;
+
+    function toggleHandsFreeWakeWord() {
+      handsFreeMode = document.getElementById('handsFreeWakeCheck').checked;
+      if (handsFreeMode) {
+        document.getElementById('voiceStatus').innerText =
+          '🗣️ [핸즈프리 웨이크워드 활성] 언제든 "자비스..."라고 말씀하시면 자동으로 전사 및 분석합니다';
+        if (!isRecording && recognition) {
+          try { recognition.start(); } catch (e) {}
+        }
+      } else {
+        document.getElementById('voiceStatus').innerText = '핸즈프리 웨이크워드 모드가 해제되었습니다.';
+      }
+    }
+
+    let sentinelInterval = null;
+    const sentinelPatrolQueries = [
+      '자비스, pfSense 방화벽 차단 로그와 Suricata IPS 공격 탐지 추이를 분석하고 향후 24시간 예측해줘',
+      '자비스, Security Onion Sguild IDS의 Alert Received 침입 탐지 로그를 syslog-ng로 조회하고 공격 급증을 예측해줘',
+      '자비스, Universal Forwarder로 수집된 리눅스 auth.log SSH 인증 실패 감사 로그를 분석하고 24시간 추이를 브리핑해줘',
+      '자비스, Nginx access.log 및 ModSecurity 웹 방화벽 SQL 인젝션 차단 로그를 조회하고 48시간 장애 위험을 판단해줘',
+      '자비스, 메인 서버 CPU 사용률 추이를 분석하고 향후 24시간 부하 예측과 제브 의사결정 판단을 브리핑해줘'
+    ];
+    let sentinelIdx = 0;
+
+    function toggleAutonomousSentinel() {
+      const enabled = document.getElementById('sentinelAutoCheck').checked;
+      if (enabled) {
+        document.getElementById('voiceStatus').innerText =
+          '🛰️ [자율 센티넬 모드 가동] 30초 주기로 5계층 통합 보안 로그(pfSense/IPS/Sguild/auth.log/Nginx)를 자동 순찰합니다';
+        sentinelInterval = setInterval(() => {
+          const nextQ = sentinelPatrolQueries[sentinelIdx % sentinelPatrolQueries.length];
+          sentinelIdx += 1;
+          document.getElementById('queryInput').value = nextQ;
+          runJarvisCommand();
+        }, 30000);
+      } else {
+        clearInterval(sentinelInterval);
+        sentinelInterval = null;
+        document.getElementById('voiceStatus').innerText = '자율 센티넬 순찰이 해제되었습니다.';
+      }
+    }
+
+    async function downloadExecutiveReport() {
+      const query = document.getElementById('queryInput').value.trim() || '자비스, 통합 보안 로그 분석해줘';
+      const horizonVal = document.getElementById('horizonSelect').value;
+      const injectSpike = document.getElementById('injectSpikeCheck').checked;
+      const res = await fetch('/api/report/export', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: query,
+          horizon_hours: horizonVal ? parseInt(horizonVal, 10) : 24,
+          inject_anomaly_spike: injectSpike
+        })
+      });
+      const mdText = await res.text();
+      const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `OpenJarvis_SecOps_Report_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function simulateKaliRedTeamAttack() {
+      document.getElementById('voiceStatus').innerText =
+        '🐉 Kali Linux 5계층 침투 공격(pfSense -> IPS -> Sguild IDS -> auth.log -> Nginx WAF) 시뮬레이션 주입 중...';
+      const res = await fetch('/api/secops/simulate_attack', { method: 'POST' });
+      const data = await res.json();
+      if (data.command_result) {
+        document.getElementById('queryInput').value = data.campaign.recommended_query;
+        document.getElementById('injectSpikeCheck').checked = true;
+        currentResponse = data.command_result;
+        renderDashboard(currentResponse);
+        playJarvisVoice(currentResponse);
+        refreshIngestedLogs();
+      }
+    }
+
+    function updateGeminiStatusUI(gv) {
+      geminiConfigured = Boolean(gv && gv.configured);
+      const statusEl = document.getElementById('geminiKeyStatus');
+      const badgeEl = document.getElementById('voiceEngineBadge');
+      const keyRow = document.getElementById('geminiKeyInputRow');
+
+      if (gv && gv.requires_key_prompt) {
+        statusEl.innerText = '⚠ API 키 확인 필요';
+        statusEl.style.color = 'var(--red)';
+        keyRow.style.display = 'block';
+        badgeEl.innerText = '🎙️ VOICE: API 키 오류 (새 키 입력 대기 중)';
+        badgeEl.className = 'badge crit';
+      } else if (geminiConfigured) {
+        statusEl.innerText = `● 기본/설정 키 활성 (${gv.masked_key} / ${gv.voice_name})`;
+        statusEl.style.color = 'var(--emerald)';
+        keyRow.style.display = 'none';
+        badgeEl.innerText = `🎙️ VOICE: Gemini Neural (${gv.voice_name} / 24kHz Studio)`;
+        badgeEl.className = 'badge live';
+      } else {
+        statusEl.innerText = '미설정 (브라우저 기본 음성)';
+        statusEl.style.color = 'var(--amber)';
+        keyRow.style.display = 'block';
+        badgeEl.innerText = '🎙️ VOICE: Web Speech (Gemini 키 입력 시 Neural 전환)';
+        badgeEl.className = 'badge purple';
+      }
+    }
+
+    async function toggleVoiceCapture() {
+      stopCurrentAudio();
+
+      // If already recording/listening, stop immediately and trigger execution
+      if (isRecording) {
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          try { mediaRecorder.stop(); } catch (e) {}
+        }
+        return;
+      }
+
+      // Clear previous input so the user sees their live speech transcribed word-by-word!
+      document.getElementById('queryInput').value = '';
+      liveFinalTranscript = '';
+      liveInterimTranscript = '';
+
+      // Primary: Start Live Streaming SpeechRecognition (interimResults = true) for instant word-by-word transcription
+      if (recognition) {
+        try {
+          recognition.start();
+          return;
+        } catch (err) {
+          console.warn('Live recognition start fallback:', err);
+        }
+      }
+
+      // Secondary Fallback (for browsers without SpeechRecognition): MediaRecorder + Automatic Silence VAD -> Gemini 3.5 Transcribe
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunks.push(e.data);
+          };
+          mediaRecorder.onstart = () => {
+            isRecording = true;
+            document.getElementById('micBtn').classList.add('listening');
+            const previewEl = document.getElementById('liveTranscriptPreview');
+            previewEl.style.display = 'block';
+            previewEl.innerText = '🎙️ [Gemini 3.5 Transcribe] 음성 캡처 중... (말씀이 끝나면 자동 전사됩니다)';
+            document.getElementById('voiceStatus').innerText =
+              '🎙️ 말씀하세요 — 침묵 감지 시 자동으로 전사 및 분석이 실행됩니다';
+
+            // Auto-stop after 4.5 seconds of speaking or second click
+            clearTimeout(silenceTimer);
+            silenceTimer = setTimeout(() => {
+              if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+              }
+            }, 4800);
+          };
+          mediaRecorder.onstop = async () => {
+            clearTimeout(silenceTimer);
+            isRecording = false;
+            document.getElementById('micBtn').classList.remove('listening');
+            stream.getTracks().forEach(t => t.stop());
+
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+            document.getElementById('voiceStatus').innerText =
+              '⚡ Gemini 3.5 Transcribe가 음성을 텍스트로 전사 중입니다...';
+
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+              const base64Data = reader.result.split(',')[1];
+              const horizonVal = document.getElementById('horizonSelect').value;
+              const injectSpike = document.getElementById('injectSpikeCheck').checked;
+              const resp = await fetch('/api/voice/transcribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  audio_base64: base64Data,
+                  mime_type: blob.type || 'audio/webm',
+                  auto_execute: true,
+                  horizon_hours: horizonVal ? parseInt(horizonVal, 10) : null,
+                  inject_anomaly_spike: injectSpike
+                })
+              });
+              const resData = await resp.json();
+              if (resData.success && resData.command_result) {
+                document.getElementById('queryInput').value = resData.transcript;
+                document.getElementById('liveTranscriptPreview').innerText = `✔ 전사 완료: "${resData.transcript}"`;
+                currentResponse = resData.command_result;
+                renderDashboard(currentResponse);
+                playJarvisVoice(currentResponse);
+              } else {
+                if (resData.requires_key_prompt) {
+                  updateGeminiStatusUI({ configured: true, requires_key_prompt: true });
+                }
+                document.getElementById('voiceStatus').innerText =
+                  `STT 알림: ${resData.error || '음성을 인식하지 못했습니다.'}`;
+              }
+            };
+            reader.readAsDataURL(blob);
+          };
+          mediaRecorder.start();
+          return;
+        } catch (err) {
+          console.error('Microphone error:', err);
+        }
+      }
+
+      alert('마이크를 시작할 수 없습니다. 브라우저 마이크 권한을 확인해 주세요.');
+    }
+
+    function stopCurrentAudio() {
+      const player = document.getElementById('neuralAudioPlayer');
+      if (player) {
+        player.pause();
+        player.currentTime = 0;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.getElementById('micBtn').classList.remove('speaking');
+    }
+
+    async function playJarvisVoice(data) {
+      if (!document.getElementById('ttsEnabled').checked) return;
+      stopCurrentAudio();
+
+      const btn = document.getElementById('micBtn');
+      const player = document.getElementById('neuralAudioPlayer');
+
+      // 1. Prefer Gemini 3.1 Flash Neural Studio Audio if returned in response
+      if (data.neural_tts_audio && data.neural_tts_audio.audio_base64) {
+        const { audio_base64, mime_type, voice_name, model_used } = data.neural_tts_audio;
+        player.src = `data:${mime_type};base64,${audio_base64}`;
+        player.onplay = () => {
+          btn.classList.add('speaking');
+          document.getElementById('voiceStatus').innerText =
+            `🔊 [Gemini Neural TTS - ${voice_name}] 자연스러운 음성 브리핑 출력 중...`;
+        };
+        player.onended = () => {
+          btn.classList.remove('speaking');
+          document.getElementById('voiceStatus').innerText = '브리핑 완료 — 추가 음성 명령을 내려주세요';
+        };
+        try {
+          await player.play();
+          return;
+        } catch (e) {
+          console.warn('Autoplay blocked or failed:', e);
+        }
+      }
+
+      // 2. If Gemini is configured but audio wasn't pre-bundled, request on-demand Neural TTS
+      if (geminiConfigured && data.voice_briefing) {
+        document.getElementById('voiceStatus').innerText = '⚡ Gemini Neural TTS 스튜디오 음성 생성 중...';
+        try {
+          const voiceName = document.getElementById('geminiVoiceSelect').value;
+          const res = await fetch('/api/voice/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: data.voice_briefing, voice_name: voiceName })
+          });
+          const ttsData = await res.json();
+          if (ttsData.success && ttsData.audio_base64) {
+            data.neural_tts_audio = ttsData;
+            player.src = `data:${ttsData.mime_type};base64,${ttsData.audio_base64}`;
+            player.onplay = () => {
+              btn.classList.add('speaking');
+              document.getElementById('voiceStatus').innerText =
+                `🔊 [Gemini Neural TTS - ${ttsData.voice_name}] 자연스러운 음성 브리핑 출력 중...`;
+            };
+            player.onended = () => {
+              btn.classList.remove('speaking');
+              document.getElementById('voiceStatus').innerText = '브리핑 완료 — 추가 음성 명령을 내려주세요';
+            };
+            await player.play();
+            return;
+          } else if (ttsData.requires_key_prompt) {
+            updateGeminiStatusUI({ configured: true, requires_key_prompt: true });
+          }
+        } catch (err) {
+          console.warn('Gemini TTS fallback:', err);
+        }
+      }
+
+      // 3. Fallback: Tuned Natural Browser SpeechSynthesis (Selecting best natural Korean voice)
+      if (!('speechSynthesis' in window)) return;
+      const utter = new SpeechSynthesisUtterance(data.voice_briefing);
+      utter.lang = 'ko-KR';
+      const voices = window.speechSynthesis.getVoices();
+      const naturalKo = voices.find(v => v.lang.includes('ko') && (v.name.includes('Natural') || v.name.includes('Online') || v.name.includes('Google') || v.name.includes('InJoon') || v.name.includes('SunHi')))
+                     || voices.find(v => v.lang.includes('ko'));
+      if (naturalKo) utter.voice = naturalKo;
+      utter.rate = 1.02;
+      utter.pitch = 0.96;
+      utter.onstart = () => {
+        btn.classList.add('speaking');
+        document.getElementById('voiceStatus').innerText =
+          '🔊 음성 브리핑 중 (상단에 Gemini API 키를 입력하면 초자연스러운 스튜디오 보이스로 전환됩니다)';
+      };
+      utter.onend = () => {
+        btn.classList.remove('speaking');
+        document.getElementById('voiceStatus').innerText = '브리핑 완료 — 추가 음성 명령을 내려주세요';
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrentBriefing() {
+      if (currentResponse) {
+        playJarvisVoice(currentResponse);
+      }
+    }
+
+    function runPreset(queryText, injectSpike) {
+      document.getElementById('queryInput').value = queryText;
+      document.getElementById('injectSpikeCheck').checked = injectSpike;
+      runJarvisCommand();
+    }
+
+    async function runJarvisCommand() {
+      const query = document.getElementById('queryInput').value.trim();
+      if (!query) return;
+
+      const horizonVal = document.getElementById('horizonSelect').value;
+      const injectSpike = document.getElementById('injectSpikeCheck').checked;
+
+      document.getElementById('voiceStatus').innerText =
+        '⚡ OpenJarvis 에이전트가 Splunk SPL + 시계열 ML + Jev System-One 판단을 수행 중입니다...';
+
+      try {
+        const res = await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query: query,
+            horizon_hours: horizonVal ? parseInt(horizonVal, 10) : null,
+            inject_anomaly_spike: injectSpike,
+            synthesize_neural_audio: geminiConfigured
+          })
+        });
+        const data = await res.json();
+        currentResponse = data;
+        renderDashboard(data);
+        playJarvisVoice(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('voiceStatus').innerText = '오류 발생: 서버 응답을 확인하세요.';
+      }
+    }
+
+    function getQueryTextForTab(tabKey, data) {
+      if (!data) return '';
+      if (tabKey === 'oo_datafusion_sql') return data.openobserve?.datafusion_sql || '';
+      if (tabKey === 'oo_anomaly_sql') return data.openobserve?.anomaly_sql || '';
+      if (tabKey === 'oo_vrl_script') return data.openobserve?.vrl_script || '';
+      if (tabKey === 'oo_promql') return data.openobserve?.promql_query || '';
+      if (tabKey === 'kill_chain_spl') return data.secops_kill_chain?.correlation_spl || '';
+      if (tabKey === 'uf_inputs_conf') return data.secops_topology?.configs?.inputs_conf || '';
+      if (tabKey === 'syslog_ng_conf') return data.secops_topology?.configs?.syslog_ng_conf || '';
+      if (tabKey === 'sigma_rule_yaml') return data.causal_sigma?.sigma_rule_yaml || '';
+      return data.spl?.[tabKey] || data.spl?.predict_spl || '';
+    }
+
+    function switchSplTab(tabKey, btnEl) {
+      currentSplTab = tabKey;
+      document.querySelectorAll('.spl-tab').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      if (currentResponse) {
+        document.getElementById('splCodeDisplay').innerText = getQueryTextForTab(tabKey, currentResponse);
+        const isOO = tabKey.startsWith('oo_');
+        document.getElementById('splExplanation').innerText = isOO
+          ? (currentResponse.openobserve?.explanation_kr || '')
+          : (currentResponse.spl?.explanation_kr || '');
+      }
+    }
+
+    async function toggleSplunkMode() {
+      const curMode = currentResponse?.splunk_execution?.mode === 'live' ? 'mock' : 'live';
+      const res = await fetch('/api/splunk/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: curMode })
+      });
+      const info = await res.json();
+      const s = info.splunk;
+      document.getElementById('splunkModeBadge').innerText =
+        `● SPLUNK: ${s.active_mode.toUpperCase()} (${s.server_info})`;
+      runJarvisCommand();
+    }
+
+    function renderJevJudgment(jev) {
+      if (!jev) return;
+
+      // Render Calibration Badge
+      if (jev.calibration) {
+        const cal = jev.calibration;
+        const badge = document.getElementById('jevCalibrationBadge');
+        if (badge) {
+          badge.innerText = cal.feedback_count > 0
+            ? `RLCD Brier: ${cal.brier_score} (n=${cal.feedback_count}, shift=${cal.calibration_logit_shift >= 0 ? '+' : ''}${cal.calibration_logit_shift})`
+            : 'RLCD Brier: Baseline (피드백 대기)';
+        }
+      }
+
+      const sev = jev.scores.operational_severity;
+      document.getElementById('kpiJevScore').innerText = `${sev.score} / 10.0`;
+      document.getElementById('kpiJevTier').innerText = sev.level_label;
+      document.getElementById('jevPolicyBadge').innerText = jev.policy_execution_tier;
+
+      // 1. Jev Choice: Recommended Action
+      const actChoice = jev.choices.recommended_action;
+      document.getElementById('jevChoiceConf').innerText = `신뢰도 ${(actChoice.confidence * 100).toFixed(1)}%`;
+      document.getElementById('jevChoiceHeadline').innerText = `▶ ${actChoice.choice_description_kr}`;
+
+      const choiceBarsEl = document.getElementById('jevChoiceBars');
+      choiceBarsEl.innerHTML = Object.entries(actChoice.probabilities)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, prob]) => {
+          const pct = (prob * 100).toFixed(1);
+          return `
+            <div class="prob-bar-row">
+              <div class="prob-bar-label">
+                <span>${k}</span>
+                <span style="font-weight:700;">${pct}%</span>
+              </div>
+              <div class="prob-bar-bg">
+                <div class="prob-bar-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      // 2. Jev Noul: Binary Calibrated Probabilities
+      const noulBarsEl = document.getElementById('jevNoulBars');
+      noulBarsEl.innerHTML = Object.entries(jev.nouls).map(([key, nObj]) => {
+        const pct = (nObj.noul * 100).toFixed(1);
+        const barColor = nObj.noul >= 0.6 ? 'var(--red)' : (nObj.noul >= 0.4 ? 'var(--amber)' : 'var(--emerald)');
+        return `
+          <div class="prob-bar-row" style="margin-bottom:10px;">
+            <div class="prob-bar-label">
+              <span>${nObj.instruction}</span>
+              <span style="font-weight:700; color:${barColor};">${pct}% (${nObj.verdict ? 'YES' : 'NO'})</span>
+            </div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" style="width:${pct}%; background:${barColor};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Jev Score & Regime
+      document.getElementById('jevScoreVal').innerText = `${sev.score} / 10.0`;
+      document.getElementById('jevScoreLevel').innerText = sev.level_label;
+
+      const reg = jev.choices.forecast_regime;
+      document.getElementById('jevRegimeBars').innerHTML = Object.entries(reg.probabilities)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, prob]) => {
+          const pct = (prob * 100).toFixed(1);
+          return `
+            <div class="prob-bar-row">
+              <div class="prob-bar-label">
+                <span>${k}</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="prob-bar-bg">
+                <div class="prob-bar-fill" style="width:${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function renderDashboard(data) {
+      const { intent, spl, splunk_execution, ml_forecast, anomaly_detection, jev_judgment, voice_briefing, learning_summary, latency_ms } = data;
+
+      if (data.gemini_voice_status) {
+        updateGeminiStatusUI(data.gemini_voice_status);
+      }
+      document.getElementById('latencyBadge').innerText = `LATENCY: ${latency_ms} ms`;
+      document.getElementById('splunkModeBadge').innerText =
+        `● SPLUNK: ${splunk_execution.mode.toUpperCase()} (${splunk_execution.rows_returned}h)`;
+
+      const riskBadge = document.getElementById('riskBadge');
+      riskBadge.innerText = `RISK: ${anomaly_detection.risk_level}`;
+      riskBadge.className = 'badge ' + (
+        anomaly_detection.risk_level === 'CRITICAL' ? 'crit' :
+        anomaly_detection.risk_level === 'WARNING' ? 'warn' : 'live'
+      );
+
+      document.getElementById('briefingBox').innerText = voice_briefing;
+      document.getElementById('voiceStatus').innerText = `분석 완료 (${latency_ms}ms) — 브리핑 준비됨`;
+
+      document.getElementById('primitiveTelemetry').innerHTML = `
+        <span class="stat-pill">누적 분석: ${learning_summary.total_queries}회</span>
+        <span class="stat-pill">평균 지연: ${learning_summary.avg_latency_ms} ms</span>
+        <span class="stat-pill">평균 RMSE: ${learning_summary.avg_forecast_rmse}</span>
+        <span class="stat-pill">누적 이상탐지: ${learning_summary.total_anomalies_caught}건</span>
+      `;
+
+      document.getElementById('kpiMetric').innerText = intent.metric_label;
+      document.getElementById('kpiIndex').innerText = `index="${intent.index}" sourcetype="${intent.sourcetype}"`;
+
+      const bestModel = ml_forecast.selected_model;
+      const bestMetrics = ml_forecast.models[bestModel];
+      document.getElementById('kpiModel').innerText = bestModel;
+      document.getElementById('kpiError').innerText =
+        `RMSE: ${bestMetrics.rmse} [${bestMetrics.rmse_95_ci[0]}~${bestMetrics.rmse_95_ci[1]}] | R²: ${bestMetrics.r2_score}`;
+
+      const fSum = ml_forecast.forecast_summary;
+      document.getElementById('kpiForecast').innerText = `${fSum.predicted_mean} / ${fSum.predicted_peak}`;
+      document.getElementById('kpiTrend').innerText = `향후 ${intent.horizon_hours}h: ${fSum.trend_direction}`;
+
+      // Render Global 8-Tier SecOps & Infrastructure Posture Bar
+      if (data.global_posture && data.global_posture.tiers) {
+        document.getElementById('globalPostureBar').innerHTML = data.global_posture.tiers.map(t => {
+          const col = t.status === 'CRITICAL' ? 'var(--red)' : (t.status === 'WARNING' ? 'var(--amber)' : 'var(--emerald)');
+          return `
+            <div onclick="runPreset('자비스, ${t.label} (${t.index}) 로그 추이를 분석하고 향후 24시간 예측해줘', false)"
+                 style="cursor:pointer; padding:7px 9px; border-radius:6px; background:rgba(4,14,28,0.92); border:1px solid ${col}; text-align:center;"
+                 title="클릭하여 ${t.label} 즉시 예측 분석">
+              <div style="font-size:0.67rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${t.label}</div>
+              <div style="font-size:0.92rem; font-weight:700; color:${col}; margin-top:2px;">${t.latest_value} <span style="font-size:0.65rem;">${t.unit}</span></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render Jev System-One Predictive Judgment Panel
+      renderJevJudgment(jev_judgment);
+
+      // Render 5-Tier Integrated Security Log Topology & Kill-Chain Timeline (realagin.tistory.com/38)
+      if (data.secops_topology && data.secops_topology.nodes) {
+        const nodesHtml = data.secops_topology.nodes.map(n => {
+          const isCurrent = n.splunk_index === intent.index;
+          return `
+            <div style="padding:7px 9px; border-radius:5px; border:1px solid ${isCurrent ? 'var(--emerald)' : 'rgba(0,240,255,0.18)'}; background:${isCurrent ? 'rgba(0,255,157,0.10)' : 'rgba(0,0,0,0.25)'};">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:${isCurrent ? 'var(--emerald)' : 'var(--cyan)'};">
+                <span>${isCurrent ? '▶ ' : '● '}${n.name} (${n.role})</span>
+                <span>index="${n.splunk_index}"</span>
+              </div>
+              <div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">
+                수집 경로: <code>${n.log_source}</code> → <b>${n.transport}</b> | OpenObserve: <code>${n.openobserve_stream}</code>
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('secopsTopologyNodes').innerHTML = nodesHtml;
+      }
+
+      if (data.causal_sigma && data.causal_sigma.cross_tier_correlations) {
+        const cs = data.causal_sigma;
+        const barsHtml = cs.cross_tier_correlations.map(c => `
+          <div class="prob-bar-row" style="margin-bottom:5px;">
+            <div class="prob-bar-label" style="font-size:0.71rem;">
+              <span>${c.tier_label} (<code>${c.index}</code>)</span>
+              <span>r=${c.pearson_r} | Lag-1=${c.lead_lag1_r} (<b>${c.causal_influence_pct}%</b>)</span>
+            </div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" style="width:${c.causal_influence_pct}%;"></div>
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('causalCorrelationBars').innerHTML =
+          `<div style="font-size:0.72rem; font-weight:700; color:var(--emerald); margin-bottom:5px;">🔗 5계층 리드-래그 인과 상관도 (Lead-Lag Causal Matrix):</div>` +
+          barsHtml +
+          `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:4px;">${cs.root_cause_summary_kr}</div>`;
+      }
+
+      if (data.secops_kill_chain) {
+        const kc = data.secops_kill_chain;
+        document.getElementById('killChainAttackerBadge').innerText =
+          `Attacker: ${kc.attacker_ip} → Target: ${kc.target_host}`;
+        const stagesHtml = (kc.kill_chain_stages || []).map(st => `
+          <div style="padding:6px 9px; border-radius:5px; border-left:3px solid ${st.severity==='CRITICAL' ? 'var(--red)' : 'var(--amber)'}; background:rgba(255,255,255,0.04);">
+            <div style="display:flex; justify-content:space-between; font-weight:700; color:${st.severity==='CRITICAL' ? 'var(--red)' : 'var(--amber)'};">
+              <span>${st.stage}</span>
+              <span>${st.timestamp} (${st.index})</span>
+            </div>
+            <div style="font-size:0.70rem; color:#dfb3ff; margin-top:2px;">
+              MITRE ATT&amp;CK: <b>${st.mitre_tactic || 'Tactic'}</b> // <code>${st.mitre_technique || ''}</code>
+            </div>
+            <div style="font-size:0.72rem; color:#d6ecff; margin-top:2px;">${st.event_summary}</div>
+          </div>
+        `).join('');
+        document.getElementById('killChainTimeline').innerHTML = stagesHtml;
+      }
+
+      // SPL & OpenObserve Display
+      document.getElementById('splCodeDisplay').innerText = getQueryTextForTab(currentSplTab, data);
+      const isOO = currentSplTab.startsWith('oo_');
+      document.getElementById('splExplanation').innerText = isOO
+        ? (data.openobserve?.explanation_kr || '')
+        : (spl.explanation_kr || '');
+
+      if (data.openobserve_execution) {
+        const oo = data.openobserve_execution;
+        document.getElementById('openObserveBadge').innerText =
+          `● OPENOBSERVE: ${oo.mode.toUpperCase()} (Stream: ${oo.stream} / 140x Parquet)`;
+      }
+
+      // Stationarity, Missing Value & Residual Diagnostics Audit Pills
+      const st = ml_forecast.stationarity_analysis;
+      const mv = ml_forecast.missing_value_audit;
+      const sp = ml_forecast.chronological_split;
+      const rd = ml_forecast.residual_diagnostics || {};
+      document.getElementById('splitSummaryLabel').innerText =
+        `Chronological Split: Train ${sp.train_samples}h | Val ${sp.validation_samples}h | Test ${sp.test_samples}h`;
+      document.getElementById('stationarityPills').innerHTML = `
+        <span class="stat-pill">결측치 감사: ${mv.null_count}건 (${mv.null_percentage}%) 선형 보간</span>
+        <span class="stat-pill">단위근 검정(ADF t): ${st.adf_t_statistic} (p≈${st.p_value_estimate})</span>
+        <span class="stat-pill">24h 계절성 자기상관: ${st.seasonal_24h_autocorr}</span>
+        <span class="stat-pill">잔차 Durbin-Watson: ${rd.durbin_watson ?? '--'} (Bias: ${rd.mean_bias ?? 0})</span>
+      `;
+
+      // If voice command auto-executed SOAR playbook, show in SOAR console
+      if (data.auto_soar_result) {
+        const pb = data.auto_soar_result;
+        const consoleEl = document.getElementById('soarExecutionConsole');
+        consoleEl.style.display = 'block';
+        consoleEl.innerHTML = `
+          <div style="font-weight:700; color:#00f0ff; margin-bottom:4px;">
+            ✔ [음성 명령 자동 집행: ${pb.execution_id}] ${pb.title} (${pb.status}) — Target: ${pb.target_tier}
+          </div>
+          ${pb.commands_executed.map(c => `<div style="color:#b8ffda;">  $ ${c}</div>`).join('')}
+          <div style="margin-top:4px; color:var(--amber);">▶ 예상 효과: ${pb.expected_impact}</div>
+        `;
+      }
+
+      // Model Comparison Table
+      const tbody = document.getElementById('modelTableBody');
+      tbody.innerHTML = '';
+      Object.entries(ml_forecast.models).forEach(([mName, mObj]) => {
+        const isBest = mName === bestModel;
+        const tr = document.createElement('tr');
+        if (isBest) tr.className = 'selected-row';
+        tr.innerHTML = `
+          <td>${isBest ? '★ ' : ''}${mName}</td>
+          <td>${mObj.rmse} <span style="color:var(--text-muted); font-size:0.71rem;">[${mObj.rmse_95_ci[0]}, ${mObj.rmse_95_ci[1]}]</span></td>
+          <td>${mObj.mae}</td>
+          <td>${mObj.mape_pct}%</td>
+          <td>${mObj.r2_score}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const featHtml = ml_forecast.top_feature_importances.map(
+        f => `<span class="stat-pill">${f.feature}: ${(f.importance * 100).toFixed(1)}%</span>`
+      ).join('');
+      document.getElementById('featureImportancePills').innerHTML =
+        `<div style="width:100%; font-size:0.72rem; color:var(--text-muted); margin-bottom:2px;">주요 예측 피처 기여도 (Feature Importance):</div>` + featHtml;
+
+      // Anomaly Detection Feed
+      document.getElementById('iqrBoundsLabel').innerText =
+        `Splunk IQR 정상 범위: [${anomaly_detection.iqr_bounds.lower} ~ ${anomaly_detection.iqr_bounds.upper}]`;
+      const anomContainer = document.getElementById('anomalyList');
+      anomContainer.innerHTML = '';
+      if (anomaly_detection.anomalies.length === 0) {
+        anomContainer.innerHTML = `<div style="color:var(--emerald); font-size:0.81rem;">감지된 이상 징후가 없습니다.</div>`;
+      } else {
+        anomaly_detection.anomalies.slice().reverse().forEach(a => {
+          const div = document.createElement('div');
+          div.className = `anomaly-item ${a.severity}`;
+          div.innerHTML = `
+            <div style="font-weight:700; color:${a.severity==='CRITICAL' ? 'var(--red)' : 'var(--amber)'};">
+              ${a.description_kr}
+            </div>
+            <div style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">
+              탐지 엔진: ${a.detectors_triggered.join(' + ')} | IsolationScore: ${a.isolation_score}
+            </div>
+          `;
+          anomContainer.appendChild(div);
+        });
+      }
+
+      renderForecastChart(ml_forecast, anomaly_detection, jev_judgment);
+      refreshDialogueMemory();
+    }
+
+    async function refreshDialogueMemory() {
+      try {
+        const res = await fetch('/api/memory');
+        const mData = await res.json();
+        const feedEl = document.getElementById('dialogueMemoryFeed');
+        if (!feedEl) return;
+        const turns = mData.turns || [];
+        if (turns.length === 0) {
+          feedEl.innerHTML = `<div style="color:var(--text-muted);">대화 이력이 없습니다.</div>`;
+          return;
+        }
+        feedEl.innerHTML = turns.slice(-6).reverse().map(t => {
+          const isUser = t.role === 'user';
+          return `
+            <div style="padding:6px 8px; border-radius:5px; background:${isUser ? 'rgba(0,240,255,0.07)' : 'rgba(184,102,255,0.09)'}; border-left:2px solid ${isUser ? 'var(--cyan)' : 'var(--purple)'};">
+              <div style="font-weight:700; color:${isUser ? 'var(--cyan)' : '#dfb3ff'};">
+                ${isUser ? '🎙️ 보스 (User)' : '🤖 자비스 (JARVIS)'}
+              </div>
+              <div style="color:#d8eeff; margin-top:2px;">${t.text.length > 110 ? t.text.slice(0, 110) + '...' : t.text}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function clearDialogueMemory() {
+      await fetch('/api/memory/clear', { method: 'POST' });
+      refreshDialogueMemory();
+    }
+
+    let isDecompositionView = false;
+
+    function toggleChartDecompositionMode() {
+      isDecompositionView = !isDecompositionView;
+      const btn = document.getElementById('chartModeBtn');
+      btn.innerText = isDecompositionView ? '📈 시계열 예측 & 95% 신뢰구간 보기' : '📊 추세·계절성·잔차(STL) 분해 보기';
+      if (currentResponse) {
+        renderForecastChart(currentResponse.ml_forecast, currentResponse.anomaly_detection, currentResponse.jev_judgment);
+      }
+    }
+
+    function renderForecastChart(ml_forecast, anomaly_detection, jev_judgment) {
+      const ctx = document.getElementById('forecastChart').getContext('2d');
+      if (forecastChartInstance) {
+        forecastChartInstance.destroy();
+      }
+
+      if (isDecompositionView && ml_forecast.seasonal_decomposition) {
+        const decomp = ml_forecast.seasonal_decomposition;
+        forecastChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: decomp.map(d => d.hour_label),
+            datasets: [
+              {
+                label: '장기 추세 성분 (24h Moving Trend)',
+                data: decomp.map(d => d.trend),
+                borderColor: '#00f0ff',
+                borderWidth: 2.3,
+                pointRadius: 0,
+                tension: 0.3
+              },
+              {
+                label: '24시간 일주기 계절성 성분 (Diurnal Seasonal Wave)',
+                data: decomp.map(d => d.seasonal),
+                borderColor: '#00ff9d',
+                borderWidth: 1.9,
+                pointRadius: 0,
+                tension: 0.3
+              },
+              {
+                label: '불규칙 잔차 및 스파이크 성분 (Residual Noise & Spikes)',
+                data: decomp.map(d => d.residual),
+                borderColor: '#ff3366',
+                backgroundColor: 'rgba(255, 51, 102, 0.15)',
+                borderWidth: 1.6,
+                pointRadius: 2,
+                fill: true,
+                tension: 0.2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#7aa2c4', maxTicksLimit: 14, font: { size: 10 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
+              y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      const hist = ml_forecast.historical_series;
+      const fut = ml_forecast.future_forecast;
+
+      const labels = [
+        ...hist.map(h => h.hour_label),
+        ...fut.map(f => f.hour_label)
+      ];
+
+      const actualData = [
+        ...hist.map(h => h.actual),
+        ...new Array(fut.length).fill(null)
+      ];
+
+      const fitAndPredData = [
+        ...hist.map(h => h.in_sample_fit),
+        ...fut.map(f => f.predicted)
+      ];
+
+      const splunkKalmanData = [
+        ...new Array(hist.length - 1).fill(null),
+        hist[hist.length - 1]?.actual ?? null,
+        ...fut.map(f => f.splunk_predict_llp5)
+      ];
+
+      const mitigatedCurve = jev_judgment?.counterfactual_simulation?.mitigated_forecast_curve || [];
+      const postSoarData = [
+        ...new Array(hist.length - 1).fill(null),
+        hist[hist.length - 1]?.actual ?? null,
+        ...mitigatedCurve
+      ];
+
+      const upper95Data = [
+        ...new Array(hist.length).fill(null),
+        ...fut.map(f => f.upper_95)
+      ];
+
+      const lower95Data = [
+        ...new Array(hist.length).fill(null),
+        ...fut.map(f => f.lower_95)
+      ];
+
+      const anomMap = new Map();
+      (anomaly_detection.anomalies || []).forEach(a => {
+        anomMap.set(a.hour_label, a.value);
+      });
+      const anomalyPoints = labels.map((lbl, idx) => (idx < hist.length && anomMap.has(lbl)) ? anomMap.get(lbl) : null);
+
+      const ctx = document.getElementById('forecastChart').getContext('2d');
+      if (forecastChartInstance) {
+        forecastChartInstance.destroy();
+      }
+
+      forecastChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: '실측 시계열 (Splunk Actual)',
+              data: actualData,
+              borderColor: '#00f0ff',
+              backgroundColor: 'rgba(0, 240, 255, 0.1)',
+              borderWidth: 2.2,
+              pointRadius: 1.5,
+              tension: 0.25
+            },
+            {
+              label: `ML 예측 (${ml_forecast.selected_model})`,
+              data: fitAndPredData,
+              borderColor: '#00ff9d',
+              borderWidth: 2.2,
+              borderDash: [4, 3],
+              pointRadius: 1.5,
+              tension: 0.28
+            },
+            {
+              label: 'Splunk Native predict (Kalman LLP5)',
+              data: splunkKalmanData,
+              borderColor: '#ffb800',
+              borderWidth: 1.8,
+              borderDash: [2, 2],
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: 'Jev SOAR 방어 조치 후 예측 (What-If Mitigated)',
+              data: postSoarData,
+              borderColor: '#b866ff',
+              borderWidth: 2.0,
+              borderDash: [6, 3],
+              pointRadius: 0,
+              tension: 0.28
+            },
+            {
+              label: '이상 징후 (Anomaly Spike)',
+              data: anomalyPoints,
+              borderColor: '#ff3366',
+              backgroundColor: '#ff3366',
+              pointRadius: 6,
+              pointHoverRadius: 8,
+              showLine: false
+            },
+            {
+              label: '95% 신뢰구간 상한 (Upper 95% CI)',
+              data: upper95Data,
+              borderColor: 'rgba(0, 255, 157, 0.25)',
+              backgroundColor: 'rgba(0, 255, 157, 0.10)',
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: '+1',
+              tension: 0.25
+            },
+            {
+              label: '95% 신뢰구간 하한 (Lower 95% CI)',
+              data: lower95Data,
+              borderColor: 'rgba(0, 255, 157, 0.25)',
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: false,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#cfe9ff', font: { size: 11 } }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#7aa2c4', maxTicksLimit: 14, font: { size: 10 } },
+              grid: { color: 'rgba(0, 240, 255, 0.06)' }
+            },
+            y: {
+              ticks: { color: '#7aa2c4', font: { size: 11 } },
+              grid: { color: 'rgba(0, 240, 255, 0.08)' }
+            }
+          }
+        }
+      });
+    }
+
+    let telemetryWs = null;
+
+    function connectTelemetryWebSocket() {
+      const wsBadge = document.getElementById('wsStatusBadge');
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        telemetryWs = new WebSocket(`${proto}://${window.location.host}/ws/telemetry`);
+        telemetryWs.onopen = () => {
+          if (wsBadge) {
+            wsBadge.innerText = '● WS: REAL-TIME STREAMING';
+            wsBadge.className = 'badge live';
+          }
+        };
+        telemetryWs.onmessage = (evt) => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.type === 'log_ingested' || msg.type === 'attack_simulated') {
+              refreshIngestedLogs();
+            }
+            if (msg.type === 'soar_executed' || msg.type === 'soar_rolled_back' || msg.type === 'command_executed') {
+              refreshSoarHistory();
+            }
+            if (msg.type === 'jev_feedback' && msg.calibration) {
+              const badge = document.getElementById('jevCalibrationBadge');
+              if (badge) {
+                badge.innerText = `RLCD Brier: ${msg.calibration.brier_score} (n=${msg.calibration.feedback_count}, shift=${msg.calibration.calibration_logit_shift >= 0 ? '+' : ''}${msg.calibration.calibration_logit_shift})`;
+              }
+            }
+          } catch (e) {}
+        };
+        telemetryWs.onclose = () => {
+          if (wsBadge) {
+            wsBadge.innerText = '○ WS: RECONNECTING...';
+            wsBadge.className = 'badge warn';
+          }
+          setTimeout(connectTelemetryWebSocket, 3500);
+        };
+      } catch (e) {}
+    }
+
+    async function submitJevFeedback(actualOutcome) {
+      if (!currentResponse || !currentResponse.jev_judgment) return;
+      const prob = currentResponse.jev_judgment.nouls.sla_breach_imminent.noul;
+      const res = await fetch('/api/jev/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          trace_id: currentResponse.trace_id,
+          metric: currentResponse.intent.metric,
+          predicted_prob: prob,
+          actual_outcome: actualOutcome,
+          analyst_note: actualOutcome === 1 ? 'Analyst confirmed True Positive' : 'Analyst marked False Positive'
+        })
+      });
+      const data = await res.json();
+      if (data.calibration) {
+        const badge = document.getElementById('jevCalibrationBadge');
+        if (badge) {
+          badge.innerText = `RLCD Brier: ${data.calibration.brier_score} (n=${data.calibration.feedback_count}, shift=${data.calibration.calibration_logit_shift >= 0 ? '+' : ''}${data.calibration.calibration_logit_shift})`;
+        }
+        document.getElementById('voiceStatus').innerText =
+          `✔ Jev 온라인 RLCD 보정 완료 (${data.calibration.status})`;
+      }
+    }
+
+    function fillRawLogSample(kind) {
+      const samples = {
+        pfsense: 'Nov 27 16:20:11 pfSense filterlog[21845]: 5,,,1000000103,em0,match,block,in,4,0x0,,64,51822,0,none,6,tcp,60,203.0.113.45,192.168.10.80,54322,22,0,S',
+        suricata: 'Nov 27 16:20:15 pfSense suricata[31204]: [1:2010935:3] ET SCAN Kali Nmap Aggressive Scan [Priority: 1] {TCP} 203.0.113.45:49211 -> 192.168.10.80:1433 [Action: Drop]',
+        sguild: 'Nov 27 16:20:19 sec-onion sguild: pid(1142) Alert Received: 0 1 exploit sec-onion-eth1 {2026-11-27 07:20:19} 1 48999 {ET EXPLOIT Remote Command Execution} 203.0.113.45 192.168.10.80 6 58112 80',
+        auth: 'Nov 27 16:20:23 ubuntu-web-dmz-01 sshd[19482]: Failed password for invalid user root from 203.0.113.45 port 54918 ssh2',
+        nginx: '203.0.113.45 - - [27/Nov/2026:16:20:28 +0900] "GET /login.php?id=1%27%20UNION%20SELECT%201-- HTTP/1.1" 403 548 "-" "sqlmap/1.7.2" [ModSecurity Rule 942100 SQL Injection Blocked]'
+      };
+      const ta = document.getElementById('rawLogTextarea');
+      ta.value = ta.value.trim() ? (ta.value.trim() + '\n' + samples[kind]) : samples[kind];
+    }
+
+    async function submitRawLogs() {
+      const text = document.getElementById('rawLogTextarea').value.trim();
+      if (!text) return;
+      const res = await fetch('/api/ingest/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ raw_text: text })
+      });
+      const data = await res.json();
+      if (data.ingested_count) {
+        document.getElementById('rawLogTextarea').value = '';
+        document.getElementById('voiceStatus').innerText =
+          `📥 ${data.ingested_count}건의 5계층 원시 로그가 파싱되어 SQLite & OpenObserve에 실시간 인제스트되었습니다.`;
+        refreshIngestedLogs();
+      }
+    }
+
+    async function refreshIngestedLogs() {
+      try {
+        const res = await fetch('/api/ingest/recent?limit=20');
+        const data = await res.json();
+        const badge = document.getElementById('ingestedTotalBadge');
+        if (badge && data.summary) {
+          badge.innerText = `SQLite WAL Persisted: ${data.summary.total_ingested}건`;
+        }
+        const feed = document.getElementById('liveIngestedLogFeed');
+        if (!feed) return;
+        const events = data.events || [];
+        if (events.length === 0) {
+          feed.innerHTML = `<div style="color:var(--text-muted); font-size:0.78rem;">아직 인제스트된 원시 로그가 없습니다. 상단 샘플 버튼을 눌러 즉시 인제스트해 보세요.</div>`;
+          return;
+        }
+        feed.innerHTML = events.map(ev => `
+          <div class="anomaly-item ${ev.severity === 'CRITICAL' ? 'CRITICAL' : 'WARNING'}" style="padding:7px 9px;">
+            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.74rem; color:${ev.severity==='CRITICAL' ? 'var(--red)' : 'var(--amber)'};">
+              <span>[${ev.severity}] index="${ev.splunk_index}" (${ev.sourcetype}) → ${ev.action}</span>
+              <span>${ev.src_ip || '-'}${ev.dst_port ? ':' + ev.dst_port : ''}</span>
+            </div>
+            <div style="font-size:0.70rem; color:#dfb3ff; margin-top:2px;">MITRE: ${ev.mitre_technique} | OpenObserve: <code>${ev.openobserve_stream}</code></div>
+            <div style="font-size:0.70rem; color:#cde6ff; font-family:'Cascadia Code',Consolas,monospace; margin-top:2px; word-break:break-all;">${ev.raw_log}</div>
+          </div>
+        `).join('');
+      } catch (e) {}
+    }
+
+    async function refreshSoarHistory() {
+      try {
+        const res = await fetch('/api/soar/history?limit=15');
+        const data = await res.json();
+        const container = document.getElementById('soarAuditHistory');
+        if (!container) return;
+        const items = data.history || [];
+        if (items.length === 0) {
+          container.innerHTML = `<div style="color:var(--text-muted); font-size:0.78rem;">아직 실행된 SOAR 방어 플레이북 이력이 없습니다.</div>`;
+          return;
+        }
+        container.innerHTML = items.map(pb => {
+          const isRolledBack = pb.status === 'ROLLED_BACK';
+          const borderCol = isRolledBack ? 'var(--amber)' : 'var(--emerald)';
+          return `
+            <div style="padding:8px 10px; border-radius:6px; background:rgba(2,12,24,0.85); border-left:3px solid ${borderCol}; font-size:0.74rem;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span style="font-weight:700; color:${borderCol};">[${pb.execution_id}] ${pb.status}</span>
+                ${isRolledBack
+                  ? `<span style="font-size:0.69rem; color:var(--amber);">원복 완료</span>`
+                  : `<button class="btn btn-sm" style="padding:2px 8px; font-size:0.69rem; border-color:var(--amber); color:var(--amber);" onclick="rollbackSoarExecution('${pb.execution_id}')">↩ 롤백(Undo)</button>`
+                }
+              </div>
+              <div style="color:#e2f4ff; font-weight:600; margin-top:3px;">${pb.title}</div>
+              <div style="color:var(--text-muted); font-size:0.70rem; margin-top:2px;">Target: ${pb.target_ip} | ${pb.target_tier} | 신뢰도 ${pb.jev_confidence_pct}%</div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function rollbackSoarExecution(executionId) {
+      const res = await fetch(`/api/soar/rollback/${executionId}`, { method: 'POST' });
+      if (res.ok) {
+        const pb = await res.json();
+        const consoleEl = document.getElementById('soarExecutionConsole');
+        if (consoleEl) {
+          consoleEl.style.display = 'block';
+          consoleEl.innerHTML = `
+            <div style="font-weight:700; color:var(--amber); margin-bottom:4px;">
+              ↩ [${pb.execution_id}] 방어 조치 롤백 완료 (${pb.status})
+            </div>
+            ${(pb.rollback_commands || []).map(c => `<div style="color:#ffe299;">  $ ${c}</div>`).join('')}
+          `;
+        }
+        document.getElementById('briefingBox').innerText = pb.voice_confirmation_kr;
+        playJarvisVoice({ voice_briefing: pb.voice_confirmation_kr });
+        refreshSoarHistory();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      connectTelemetryWebSocket();
+      refreshIngestedLogs();
+      refreshSoarHistory();
+      // Restore saved Gemini key & voice from localStorage if present
+      const savedKey = localStorage.getItem('openjarvis_gemini_key') || '';
+      const savedVoice = localStorage.getItem('openjarvis_gemini_voice') || 'Charon';
+      document.getElementById('geminiVoiceSelect').value = savedVoice;
+      if (savedKey) {
+        document.getElementById('geminiApiKeyInput').value = savedKey;
+        await saveGeminiConfig();
+      } else {
+        const statusRes = await fetch('/api/status');
+        const stData = await statusRes.json();
+        updateGeminiStatusUI(stData.gemini_voice);
+      }
+
+      const defaultQuery = '자비스, 메인 서버 CPU 사용률 추이를 분석하고 향후 24시간 부하 예측과 제브 의사결정 판단을 브리핑해줘';
+      document.getElementById('queryInput').value = defaultQuery;
+      const res = await fetch('/api/command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: defaultQuery,
+          horizon_hours: 24,
+          inject_anomaly_spike: false,
+          synthesize_neural_audio: false
+        })
+      });
+      const data = await res.json();
+      currentResponse = data;
+      renderDashboard(data);
+    });
+  </script>
+</body>
+</html>
