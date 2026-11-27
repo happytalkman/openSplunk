@@ -182,6 +182,28 @@ async def serve_hud() -> Any:
     return FileResponse(str(index_file))
 
 
+@app.get("/manifest.json")
+async def serve_pwa_manifest() -> Dict[str, Any]:
+    return {
+        "name": "OPEN.JARVIS x SPLUNK x JEV Sentinel",
+        "short_name": "JARVIS Sentinel",
+        "description": "Voice-Conversational Predictive Analytics & 5-Tier SecOps Platform",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#050b14",
+        "theme_color": "#050b14",
+        "orientation": "any",
+        "icons": [
+            {
+                "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%23050b14'/%3E%3Ccircle cx='96' cy='96' r='68' fill='none' stroke='%2300f0ff' stroke-width='10'/%3E%3Ccircle cx='96' cy='96' r='28' fill='%2300f0ff'/%3E%3C/svg%3E",
+                "sizes": "192x192",
+                "type": "image/svg+xml",
+                "purpose": "any maskable",
+            }
+        ],
+    }
+
+
 @app.get("/api/status")
 async def get_system_status() -> Dict[str, Any]:
     return {

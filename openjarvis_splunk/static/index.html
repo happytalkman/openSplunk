@@ -2,7 +2,14 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#050b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JARVIS Sentinel" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23050b14' stroke='%2300f0ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%2300f0ff'/%3E%3C/svg%3E" />
   <title>OPEN.JARVIS × SPLUNK × JEV // Gemini Neural Voice &amp; System-One Predictive Platform</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
   <style>
@@ -591,6 +598,298 @@
       border-radius: 4px;
       color: #b8dcff;
     }
+
+    /* Responsive Grids & Mobile Web-App Enhancements */
+    .posture-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+    }
+
+    .secops-split-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 14px;
+    }
+
+    .table-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .raw-ingest-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .config-select-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .mobile-header-toggle {
+      display: none;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    .floating-mic-fab {
+      display: none;
+    }
+
+    @media (max-width: 1200px) {
+      .posture-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .secops-split-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      }
+
+      header {
+        padding: 10px 14px;
+        gap: 8px;
+      }
+
+      .brand {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .brand-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .brand-title h1 {
+        font-size: 0.95rem;
+        letter-spacing: 0.8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .brand-title p {
+        font-size: 0.68rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .mobile-header-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+      }
+
+      .header-badges {
+        display: none;
+        width: 100%;
+        padding-top: 6px;
+        border-top: 1px solid rgba(0, 240, 255, 0.14);
+        gap: 6px;
+      }
+
+      .header-badges.expanded {
+        display: flex;
+      }
+
+      .dashboard {
+        padding: 12px 12px;
+        gap: 14px;
+      }
+
+      .panel {
+        padding: 13px 12px;
+      }
+
+      .panel-title {
+        font-size: 0.78rem;
+        flex-wrap: wrap;
+      }
+
+      /* Smooth horizontal touch-scroll ribbon for 10 SPL/SQL tabs on mobile */
+      .spl-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 6px;
+        scrollbar-width: thin;
+      }
+
+      .spl-tab {
+        flex-shrink: 0;
+        padding: 7px 12px;
+      }
+
+      .mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(4, 11, 22, 0.96);
+        backdrop-filter: blur(14px);
+        border-top: 1px solid rgba(0, 240, 255, 0.32);
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        z-index: 200;
+        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.65);
+      }
+
+      .mobile-nav-item {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-size: 0.66rem;
+        font-weight: 600;
+        padding: 5px 2px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+
+      .mobile-nav-item.active,
+      .mobile-nav-item:active {
+        color: var(--cyan);
+        background: rgba(0, 240, 255, 0.12);
+      }
+
+      .mobile-nav-icon {
+        font-size: 1.05rem;
+        line-height: 1;
+      }
+
+      .floating-mic-fab {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        right: 16px;
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        border: 2px solid var(--cyan);
+        background: rgba(5, 16, 34, 0.94);
+        color: var(--cyan);
+        box-shadow: 0 0 18px rgba(0, 240, 255, 0.45), inset 0 0 10px rgba(0, 240, 255, 0.25);
+        z-index: 210;
+        cursor: pointer;
+      }
+
+      .floating-mic-fab.listening {
+        border-color: var(--red);
+        color: var(--red);
+        box-shadow: 0 0 24px var(--red), inset 0 0 12px var(--red);
+        animation: listeningPulse 1s infinite;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .posture-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .kpi-card {
+        padding: 10px;
+      }
+
+      .kpi-value {
+        font-size: 1.05rem;
+        word-break: break-word;
+      }
+
+      /* Prevent iOS Safari zoom on input focus by enforcing 16px font size */
+      .cmd-input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+
+      .cmd-input-group {
+        flex-direction: column;
+      }
+
+      .cmd-input-group .btn {
+        width: 100%;
+        padding: 11px 14px;
+        font-size: 0.9rem;
+      }
+
+      .raw-ingest-row {
+        flex-direction: column;
+      }
+
+      .raw-ingest-row .btn {
+        width: 100%;
+        padding: 10px 14px;
+      }
+
+      .config-select-row {
+        flex-wrap: wrap;
+      }
+
+      .config-select-row select {
+        width: 100%;
+        flex: none;
+      }
+
+      .control-row {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .chart-wrapper {
+        height: 245px;
+      }
+
+      .prob-bar-label {
+        flex-wrap: wrap;
+        gap: 2px;
+        word-break: break-word;
+      }
+
+      table {
+        min-width: 500px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -598,13 +897,18 @@
   <!-- TOP HUD HEADER -->
   <header>
     <div class="brand">
-      <div class="arc-logo"></div>
-      <div class="brand-title">
-        <h1>OPEN.JARVIS × SPLUNK × JEV SYSTEM-ONE</h1>
-        <p>Gemini 3.x Neural Voice (STT/TTS) + Jev RLCD Predictive Judgment + Splunk ML Platform</p>
+      <div class="brand-left" style="display:flex; align-items:center; gap:12px; min-width:0;">
+        <div class="arc-logo" style="flex-shrink:0;"></div>
+        <div class="brand-title" style="min-width:0;">
+          <h1>OPEN.JARVIS × SPLUNK × JEV SYSTEM-ONE</h1>
+          <p>Gemini 3.x Neural Voice (STT/TTS) + Jev RLCD Predictive Judgment + Splunk ML Platform</p>
+        </div>
       </div>
+      <button class="mobile-header-toggle" id="mobileHeaderToggleBtn" onclick="toggleMobileHeaderBadges()">
+        ⚙️ 상태·제어
+      </button>
     </div>
-    <div class="header-badges">
+    <div class="header-badges" id="headerBadgesContainer">
       <div class="badge purple" id="voiceEngineBadge">🎙️ VOICE: Web Speech (Gemini 키 입력 시 Neural 전환)</div>
       <div class="badge live" id="splunkModeBadge">● SPLUNK: SIMULATOR (168h)</div>
       <div class="badge live" id="openObserveBadge">● OPENOBSERVE: DATAFUSION SQL (140x Parquet)</div>
@@ -626,7 +930,7 @@
   <div class="dashboard">
 
     <!-- LEFT PANEL: GEMINI NEURAL VOICE CONFIG & JARVIS VOICE CORE -->
-    <div class="panel">
+    <div class="panel" id="sectionVoice">
       <div class="panel-title">
         <span>JARVIS NEURAL VOICE HUD</span>
         <label style="cursor:pointer; font-size:0.74rem; white-space:nowrap;">
@@ -655,7 +959,7 @@
             <button class="btn btn-sm" onclick="saveGeminiConfig()">API 키 적용</button>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem; color:var(--text-muted);">
+        <div class="config-select-row">
           <span style="white-space:nowrap; flex-shrink:0;">스튜디오 보이스:</span>
           <select id="geminiVoiceSelect" onchange="saveGeminiConfig()" style="flex:1; min-width:0;">
             <option value="Charon" selected>Charon (중후하고 침착한 JARVIS 보이스 - 추천)</option>
@@ -666,7 +970,7 @@
           </select>
           <button class="btn btn-sm" style="padding:4px 8px; font-size:0.70rem;" onclick="toggleManualKeyRow()" title="API 키 수동 변경">키 변경</button>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.74rem; color:var(--text-muted); margin-top:7px;">
+        <div class="config-select-row" style="margin-top:7px;">
           <span style="white-space:nowrap; flex-shrink:0;">LLM 브리핑 엔진:</span>
           <select id="llmEngineSelect" onchange="saveLlmEngineConfig()" style="flex:1; min-width:0;">
             <option value="hybrid_auto" selected>Gemini 3.8 Flash + Jev System-One + Local Hybrid (자동 폴백)</option>
@@ -774,7 +1078,7 @@
     <div class="right-col">
 
       <!-- Top KPI Cards -->
-      <div id="globalPostureBar" style="display:grid; grid-template-columns:repeat(8, 1fr); gap:8px;"></div>
+      <div id="globalPostureBar" class="posture-grid"></div>
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">분석 대상 메트릭</div>
@@ -799,7 +1103,7 @@
       </div>
 
       <!-- NEW: JEV (TypeSafe AI) SYSTEM-ONE PREDICTIVE JUDGMENT PANEL -->
-      <div class="panel jev-panel">
+      <div class="panel jev-panel" id="sectionJev">
         <div class="panel-title" style="color:#dfb3ff; border-bottom-color:rgba(184,102,255,0.25); flex-wrap:wrap;">
           <span>1. JEV (TYPESAFE AI) SYSTEM-ONE PREDICTIVE JUDGMENT ENGINE (CHOICE · SCORE · NOUL)</span>
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
@@ -844,10 +1148,10 @@
       </div>
 
       <!-- Time-Series Forecast & Confidence Interval Chart -->
-      <div class="panel">
+      <div class="panel" id="sectionChart">
         <div class="panel-title">
           <span>2. TIME-SERIES FORECASTING &amp; STL DECOMPOSITION (95% CONFIDENCE INTERVAL)</span>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:0.73rem; color:var(--text-muted);" id="splitSummaryLabel">Chronological Split: Train 70% | Val 15% | Test 15%</span>
             <button class="btn btn-sm" id="chartModeBtn" onclick="toggleChartDecompositionMode()">📊 추세·계절성·잔차(STL) 분해 보기</button>
           </div>
@@ -881,15 +1185,15 @@
       </div>
 
       <!-- NEW: 5-TIER INTEGRATED SECURITY LOG TOPOLOGY & KILL-CHAIN CORRELATOR (realagin.tistory.com/38) -->
-      <div class="panel">
+      <div class="panel" id="sectionSecops">
         <div class="panel-title">
           <span>4. 5-TIER INTEGRATED SECOPS LOG ARCHITECTURE &amp; KILL-CHAIN CORRELATION (pfSense · IPS · Sguild IDS · auth.log · Nginx)</span>
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span style="font-size:0.72rem; color:var(--amber);" id="killChainAttackerBadge">Attacker IP: 203.0.113.45</span>
             <button class="btn btn-sm" style="border-color:var(--red); background:rgba(255,51,102,0.18); color:#ff99b3;" onclick="simulateKaliRedTeamAttack()">🐉 Kali 5계층 침투 공격 시뮬레이션</button>
           </div>
         </div>
-        <div class="jev-grid" style="grid-template-columns: 1.1fr 0.9fr;">
+        <div class="secops-split-grid">
           <div class="jev-card" style="border-color:rgba(0, 240, 255, 0.28); background:rgba(5, 16, 32, 0.85);">
             <div class="jev-card-header" style="color:var(--cyan);">
               <span>5계층 통합 로그 수집 파이프라인 상태 (UDP 514 / syslog-ng / Universal Forwarder :9997)</span>
@@ -913,18 +1217,20 @@
             <span>5. MULTI-MODEL BENCHMARK &amp; BOOTSTRAPPED 95% CI</span>
             <span style="font-size:0.72rem; color:var(--emerald);">Strict Pre-Split Scaling</span>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>모델명 (Model)</th>
-                <th>RMSE (95% CI)</th>
-                <th>MAE</th>
-                <th>MAPE (%)</th>
-                <th>R²</th>
-              </tr>
-            </thead>
-            <tbody id="modelTableBody"></tbody>
-          </table>
+          <div class="table-scroll-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>모델명 (Model)</th>
+                  <th>RMSE (95% CI)</th>
+                  <th>MAE</th>
+                  <th>MAPE (%)</th>
+                  <th>R²</th>
+                </tr>
+              </thead>
+              <tbody id="modelTableBody"></tbody>
+            </table>
+          </div>
           <div class="stat-pills" id="featureImportancePills" style="margin-top:12px;"></div>
         </div>
 
@@ -938,7 +1244,7 @@
       </div>
 
       <!-- NEW PANEL 7: LIVE 5-TIER RAW LOG INGESTION GATEWAY & PERSISTENT SOAR AUDIT TRAIL -->
-      <div class="bottom-grid">
+      <div class="bottom-grid" id="sectionIngest">
         <div class="panel">
           <div class="panel-title">
             <span>7A. LIVE 5-TIER RAW LOG INGESTION GATEWAY (SYSLOG · SGUILD · AUTH.LOG · NGINX)</span>
@@ -951,7 +1257,7 @@
             <button class="btn btn-sm" onclick="fillRawLogSample('auth')">Linux auth.log</button>
             <button class="btn btn-sm" onclick="fillRawLogSample('nginx')">Nginx WAF</button>
           </div>
-          <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <div class="raw-ingest-row">
             <textarea id="rawLogTextarea" class="cmd-input" rows="2" placeholder="실제 pfSense / Suricata / Sguild / auth.log / Nginx 원시 로그 라인을 붙여넣으세요..." style="font-family:'Cascadia Code',Consolas,monospace; font-size:0.76rem; resize:vertical;"></textarea>
             <button class="btn" onclick="submitRawLogs()">📥 실시간 로그 인제스트</button>
           </div>
@@ -970,7 +1276,57 @@
     </div>
   </div>
 
+  <!-- MOBILE FLOATING VOICE MIC FAB & BOTTOM QUICK-NAVIGATION BAR -->
+  <button class="floating-mic-fab" id="floatingMicFab" onclick="toggleVoiceCapture()" title="음성 인식 시작/중지">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+      <line x1="12" y1="19" x2="12" y2="23"></line>
+      <line x1="8" y1="23" x2="16" y2="23"></line>
+    </svg>
+  </button>
+
+  <nav class="mobile-bottom-nav" aria-label="모바일 빠른 섹션 이동">
+    <button class="mobile-nav-item active" onclick="scrollToMobileSection('sectionVoice', this)">
+      <span class="mobile-nav-icon">🎙️</span>
+      <span>음성·명령</span>
+    </button>
+    <button class="mobile-nav-item" onclick="scrollToMobileSection('sectionJev', this)">
+      <span class="mobile-nav-icon">⚖️</span>
+      <span>Jev·SOAR</span>
+    </button>
+    <button class="mobile-nav-item" onclick="scrollToMobileSection('sectionChart', this)">
+      <span class="mobile-nav-icon">📈</span>
+      <span>예측차트</span>
+    </button>
+    <button class="mobile-nav-item" onclick="scrollToMobileSection('sectionSecops', this)">
+      <span class="mobile-nav-icon">🛡️</span>
+      <span>5계층보안</span>
+    </button>
+    <button class="mobile-nav-item" onclick="scrollToMobileSection('sectionIngest', this)">
+      <span class="mobile-nav-icon">📥</span>
+      <span>인제스트</span>
+    </button>
+  </nav>
+
   <script>
+    function toggleMobileHeaderBadges() {
+      const el = document.getElementById('headerBadgesContainer');
+      const btn = document.getElementById('mobileHeaderToggleBtn');
+      if (!el) return;
+      const expanded = el.classList.toggle('expanded');
+      if (btn) btn.innerText = expanded ? '✕ 상태 닫기' : '⚙️ 상태·제어';
+    }
+
+    function scrollToMobileSection(sectionId, btnEl) {
+      document.querySelectorAll('.mobile-nav-item').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      const target = document.getElementById(sectionId);
+      if (target) {
+        const y = target.getBoundingClientRect().top + window.scrollY - 68;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+    }
     let currentResponse = null;
     let currentSplTab = 'predict_spl';
     let forecastChartInstance = null;
@@ -998,6 +1354,7 @@
         liveFinalTranscript = '';
         liveInterimTranscript = '';
         document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('floatingMicFab')?.classList.add('listening');
         document.getElementById('voiceStatus').innerText = '🎙️ 경청 중입니다... 말씀하시는 내용이 실시간으로 전사됩니다';
         const previewEl = document.getElementById('liveTranscriptPreview');
         previewEl.style.display = 'block';
@@ -1040,6 +1397,7 @@
       recognition.onend = () => {
         isRecording = false;
         document.getElementById('micBtn').classList.remove('listening');
+        document.getElementById('floatingMicFab')?.classList.remove('listening');
         const finalSpoken = document.getElementById('queryInput').value.trim();
         const previewEl = document.getElementById('liveTranscriptPreview');
         if ((liveFinalTranscript || liveInterimTranscript) && finalSpoken) {
@@ -1277,6 +1635,7 @@
           mediaRecorder.onstart = () => {
             isRecording = true;
             document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('floatingMicFab')?.classList.add('listening');
             const previewEl = document.getElementById('liveTranscriptPreview');
             previewEl.style.display = 'block';
             previewEl.innerText = '🎙️ [Gemini 3.5 Transcribe] 음성 캡처 중... (말씀이 끝나면 자동 전사됩니다)';
@@ -1295,6 +1654,7 @@
             clearTimeout(silenceTimer);
             isRecording = false;
             document.getElementById('micBtn').classList.remove('listening');
+        document.getElementById('floatingMicFab')?.classList.remove('listening');
             stream.getTracks().forEach(t => t.stop());
 
             const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });

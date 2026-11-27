@@ -27,6 +27,7 @@
 5. **3중 합의(Z-Score + Splunk IQR + IsolationForest) 실시간 이상 징후 탐지 및 5계층 리드-래그(Lead-Lag) 인과 상관도 분석**
 6. **Jev (TypeSafe AI) System-One 예측 판단(`Choice` · `Score` · `Noul`) 및 반사실적(Counterfactual) What-If 방어 효과 시뮬레이션**
 7. **자율 SOAR 방어 플레이북 즉시 집행(`easyrule block`, `suricata drop`, `fail2ban`, `kubectl scale`) 및 Gemini 3.x 스튜디오 뉴럴 보이스(`Charon` 등) 구어체 음성 브리핑**
+8. **모바일·태블릿 반응형 웹앱 (Responsive PWA)**: 모바일 접이식 상태 헤더, 하단 5탭 퀵 네비게이션 바, 플로팅 마이크 FAB, iOS Safari 자동 줌 방지(`16px` 입력 폼), 가로 터치 스크롤 SPL/SQL 탭 리본 및 `/manifest.json` 홈 화면 웹앱 설치 지원
 
 ---
 
