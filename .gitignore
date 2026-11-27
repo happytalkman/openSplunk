@@ -4,5 +4,11 @@ __pycache__/
 *$py.class
 .pytest_cache/
 .env
+.cloudflare/
 data/*.db*
 vendor/openobserve/.git/
+cloudflare/node_modules/
+cloudflare/.wrangler/
+cloudflare/.cf/
+cloudflare/.cloudflare/
+cloudflare/dist/

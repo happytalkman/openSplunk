@@ -2,8 +2,9 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v3.0.0 (Enterprise Production Release)
+- **문서 버전**: v3.0.0 (Enterprise Production Release — On-Device FastAPI & Cloudflare Edge Dual Runtime)
 - **작성일**: 2026-11-27
+- **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
   1. **Stanford `open-jarvis/OpenJarvis`**: 5-Primitive 온디바이스 에이전트 아키텍처 (`Intelligence`, `Engine`, `Agentic Logic`, `Tools & Memory`, `Learning`)
   2. **`dmrr35/Open.Jarvis`**: Windows/데스크톱 JARVIS 사이버 HUD, 듀얼 채널 음성(STT/TTS) + 텍스트 라우팅 및 로컬-클라우드 하이브리드 폴백

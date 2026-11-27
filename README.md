@@ -7,7 +7,9 @@
 [![OpenObserve](https://img.shields.io/badge/OpenObserve-DataFusion_SQL_%26_VRL-b866ff.svg)](#)
 [![Gemini 3.x Neural Voice](https://img.shields.io/badge/Gemini_3.x-Neural_STT_%26_24kHz_TTS-0088ff.svg)](#)
 [![Jev System-One](https://img.shields.io/badge/TypeSafe_Jev-RLCD_Choice_Score_Noul-ff3366.svg)](#)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Edge-splunk.weaid.ai-f38020.svg)](https://splunk.weaid.ai)
 
+> **라이브 글로벌 엣지 배포 URL**: **https://splunk.weaid.ai** (Cloudflare Workers + Durable Object SQLite `SentinelStateDO` + Hibernatable WebSocket `/ws/telemetry`)
 > **상세 제품 요구사항 및 아키텍처 명세서**: [PRD.md](./PRD.md)
 
 본 플랫폼은 GitHub의 주요 오픈소스 프로젝트와 엔터프라이즈 보안 관제 아키텍처를 하나로 통합한 **음성 대화형 자율 보안·인프라 예측 관제 시스템**입니다:
