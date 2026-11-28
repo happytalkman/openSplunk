@@ -1170,9 +1170,9 @@
       <!-- Generated Splunk SPL & OpenObserve DataFusion SQL Panel -->
       <div class="panel">
         <div class="panel-title">
-          <span>3. NATURAL LANGUAGE → 24-TARGET OMNI-SIEM / XDP-eBPF / K8s-CALICO / ANSIBLE / CEDAR / OCSF / STIX 2.1 COMPILER</span>
+          <span>3. NATURAL LANGUAGE → 27-TARGET OMNI-SIEM / XDP-eBPF / TETRAGON / ZEEK / CALICO / ANSIBLE / CEDAR / OCSF / STIX 2.1 COMPILER</span>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:0.73rem; color:var(--emerald);">✔ 24-Target Omni-Compiler Active</span>
+            <span style="font-size:0.73rem; color:var(--emerald);">✔ 27-Target Omni-Compiler Active</span>
             <button class="btn btn-sm" id="copySplBtn" onclick="copyCurrentSplCode()" style="padding:3px 9px; font-size:0.71rem;">📋 현재 쿼리 복사</button>
           </div>
         </div>
@@ -1189,13 +1189,16 @@
           <button class="spl-tab" onclick="switchSplTab('syslog_ng_conf', this)" style="border-color:var(--emerald); color:var(--emerald);">Sguild IDS `syslog-ng.conf`</button>
           <button class="spl-tab" onclick="switchSplTab('sigma_rule_yaml', this)" style="border-color:#ff66b3; color:#ff99cc;">Sigma 통합 탐지 룰 (YAML)</button>
           <button class="spl-tab" onclick="switchSplTab('suricata_rule', this)" style="border-color:var(--red); color:#ff99b3;">Suricata IPS `.rules`</button>
+          <button class="spl-tab" onclick="switchSplTab('zeek_script', this)" style="border-color:#00cec9; color:#81ecec;">Zeek NSM NetControl (.zeek)</button>
           <button class="spl-tab" onclick="switchSplTab('yaral2_rule', this)" style="border-color:var(--amber); color:#ffe066;">Chronicle YARA-L 2.0</button>
           <button class="spl-tab" onclick="switchSplTab('sentinel_kql', this)" style="border-color:#00a2ff; color:#7ad0ff;">Microsoft Sentinel KQL</button>
           <button class="spl-tab" onclick="switchSplTab('elastic_eql', this)" style="border-color:#00d1b2; color:#80ffe5;">Elastic Security EQL</button>
           <button class="spl-tab" onclick="switchSplTab('falco_ebpf_yaml', this)" style="border-color:#ff7b00; color:#ffb366;">CNCF Falco eBPF Rule</button>
+          <button class="spl-tab" onclick="switchSplTab('cilium_tetragon_yaml', this)" style="border-color:#f368e0; color:#ff9ff3;">Cilium Tetragon eBPF Kprobe</button>
           <button class="spl-tab" onclick="switchSplTab('xdp_ebpf_c', this)" style="border-color:#ff4757; color:#ff99a8;">Linux XDP/eBPF Kernel C</button>
           <button class="spl-tab" onclick="switchSplTab('k8s_calico_yaml', this)" style="border-color:#3742fa; color:#99b3ff;">K8s Calico Zero-Trust Policy</button>
           <button class="spl-tab" onclick="switchSplTab('terraform_waf_hcl', this)" style="border-color:#9b59b6; color:#d7b3ff;">Terraform WAF IaC (.tf)</button>
+          <button class="spl-tab" onclick="switchSplTab('aws_wafv2_json', this)" style="border-color:#ff9f43; color:#feca57;">AWS WAFv2 Rule (JSON)</button>
           <button class="spl-tab" onclick="switchSplTab('ansible_playbook_yaml', this)" style="border-color:#ee5253; color:#ff9f9f;">Ansible SOAR Playbook</button>
           <button class="spl-tab" onclick="switchSplTab('cedar_policy', this)" style="border-color:#1dd1a1; color:#7bed9f;">AWS Cedar Zero-Trust</button>
           <button class="spl-tab" onclick="switchSplTab('ocsf_json', this)" style="border-color:#feca57; color:#ffeaa7;">OCSF v1.1.0 Finding (JSON)</button>
@@ -1934,13 +1937,16 @@
       if (tabKey === 'syslog_ng_conf') return data.secops_topology?.configs?.syslog_ng_conf || '';
       if (tabKey === 'sigma_rule_yaml') return data.causal_sigma?.sigma_rule_yaml || '';
       if (tabKey === 'suricata_rule') return data.secops_kill_chain?.suricata_inline_rule || '';
+      if (tabKey === 'zeek_script') return data.secops_kill_chain?.zeek_script || '';
       if (tabKey === 'yaral2_rule') return data.secops_kill_chain?.yaral2_rule || '';
       if (tabKey === 'sentinel_kql') return data.secops_kill_chain?.sentinel_kql || '';
       if (tabKey === 'elastic_eql') return data.secops_kill_chain?.elastic_eql || '';
       if (tabKey === 'falco_ebpf_yaml') return data.secops_kill_chain?.falco_ebpf_yaml || '';
+      if (tabKey === 'cilium_tetragon_yaml') return data.secops_kill_chain?.cilium_tetragon_yaml || '';
       if (tabKey === 'xdp_ebpf_c') return data.secops_kill_chain?.xdp_ebpf_c || '';
       if (tabKey === 'k8s_calico_yaml') return data.secops_kill_chain?.k8s_calico_yaml || '';
       if (tabKey === 'terraform_waf_hcl') return data.secops_kill_chain?.terraform_waf_hcl || '';
+      if (tabKey === 'aws_wafv2_json') return JSON.stringify(data.secops_kill_chain?.aws_wafv2_json || {}, null, 2);
       if (tabKey === 'ansible_playbook_yaml') return data.secops_kill_chain?.ansible_playbook_yaml || '';
       if (tabKey === 'cedar_policy') return data.secops_kill_chain?.cedar_policy || '';
       if (tabKey === 'ocsf_json') return JSON.stringify(data.secops_kill_chain?.ocsf_event || {}, null, 2);
@@ -2091,10 +2097,13 @@
         const banditNote = topArm ? ` | 🎰 Thompson Bandit UCB95: ${(topArm.ucb95_exploration_bound * 100).toFixed(1)}% (ECE: ${cb.expected_calibration_error_ece})` : '';
         const evtNote = evt ? `<span class="stat-pill" style="border-color:var(--amber); color:var(--amber);">📉 EVT 99% Tail-Risk (CVaR₉₉): ₩${Number(evt.cvar_99_expected_shortfall_krw).toLocaleString()} → 방어 후 ₩${Number(evt.cvar_99_post_soar_krw).toLocaleString()} (Kelly 최적배분 ${evt.kelly_allocation_pct}%)</span>` : '';
         const nashNote = gte ? `<span class="stat-pill" style="border-color:var(--cyan); color:var(--cyan);">♟️ Stackelberg/Nash 미니맥스 방어 생존율: ${gte.minimax_defense_survival_pct}% (Regret ≤ ${gte.nash_regret_bound})</span>` : '';
+        const mkc = jev.markov_kill_chain;
+        const hmmNote = mkc ? `<span class="stat-pill" style="border-color:#ff66b3; color:#ff99cc;">🔮 HMM Viterbi 차기 공격 전술 예측: ${mkc.most_likely_next_tactic} (${(mkc.next_tactic_probability * 100).toFixed(1)}%)</span>` : '';
         utilEl.innerHTML = `
           <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald); font-weight:700;">💰 순 기대손실 절감액(EV Saved): ${cba.net_expected_value_saved_label} (RODA +${cba.roda_roi_pct}%)</span>
           ${evtNote}
           ${nashNote}
+          ${hmmNote}
           <span class="stat-pill">Shannon 엔트로피: ${uq.shannon_entropy_bits} bits (마진: ${(uq.top1_top2_margin * 100).toFixed(1)}%p)${banditNote}</span>
           <span class="stat-pill" style="border-color:var(--purple); color:#dfb3ff;">⚖️ 파레토 최적 대안(Pareto Frontier): ${paretoCount}종 검증 완료</span>
         `;
@@ -2270,13 +2279,14 @@
       const cps = ml_forecast.change_point_and_spectral || {};
       const dps = ml_forecast.drift_and_proper_scoring || {};
       const fd = ml_forecast.fractal_dynamics || {};
+      const wc = ml_forecast.wavelet_and_chaos || {};
       document.getElementById('splitSummaryLabel').innerText =
         `Chronological Split: Train ${sp.train_samples}h | Val ${sp.validation_samples}h | Test ${sp.test_samples}h`;
       document.getElementById('stationarityPills').innerHTML = `
         <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald);">Split-Conformal 95%: ±${cp.q95_radius ?? '--'} (커버리지 ${cp.empirical_coverage_95_pct ?? 95}% / Winkler ${cp.winkler_interval_score ?? '--'})</span>
         <span class="stat-pill" style="border-color:var(--purple); color:#dfb3ff;">CUSUM 레짐 변화점: ${cps.total_change_points ?? 0}건 (Spectral SNR: ${cps.spectral_snr_db ?? '--'} dB)</span>
         <span class="stat-pill" style="border-color:var(--cyan); color:var(--cyan);">드리프트 PSI: ${dps.psi_score ?? '--'} | Wasserstein: ${dps.wasserstein_distance ?? '--'} | CRPS: ${dps.crps_score ?? '--'}</span>
-        <span class="stat-pill" style="border-color:var(--amber); color:var(--amber);">프랙탈 Hurst H: ${fd.hurst_exponent ?? '--'} | Sample Entropy: ${fd.sample_entropy_bits ?? '--'} bits (예측가능성 ${fd.intrinsic_forecastability_pct ?? '--'}%)</span>
+        <span class="stat-pill" style="border-color:var(--amber); color:var(--amber);">프랙탈 Hurst H: ${fd.hurst_exponent ?? '--'} | Lyapunov λ_max: ${wc.maximal_lyapunov_exponent ?? '--'} (예측가능성 ${fd.intrinsic_forecastability_pct ?? '--'}%)</span>
         <span class="stat-pill">결측치 감사: ${mv.null_count}건 (${mv.null_percentage}%) | ADF t: ${st.adf_t_statistic} (DW: ${rd.durbin_watson ?? '--'})</span>
       `;
 
@@ -2377,16 +2387,17 @@
       refreshDialogueMemory();
     }
 
-    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL, 2: CUSUM, 3: SHAP, 4: Jev Pareto/Bandit, 5: FFT Spectral Periodogram
+    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL, 2: CUSUM, 3: SHAP, 4: Jev Pareto/Bandit, 5: FFT Periodogram, 6: Haar Wavelet DWT & HMM
 
     function toggleChartDecompositionMode() {
-      chartModeIndex = (chartModeIndex + 1) % 6;
+      chartModeIndex = (chartModeIndex + 1) % 7;
       const btn = document.getElementById('chartModeBtn');
       if (chartModeIndex === 0) btn.innerText = '📊 추세·계절성·잔차(STL) 분해 보기';
       else if (chartModeIndex === 1) btn.innerText = '🌊 CUSUM 레짐 변화점 & 드리프트 보기';
       else if (chartModeIndex === 2) btn.innerText = '🧬 Shapley(SHAP) 피처 기여도 분석 보기';
       else if (chartModeIndex === 3) btn.innerText = '⚖️ Jev 파레토 프론티어 & Bandit UCB95 보기';
       else if (chartModeIndex === 4) btn.innerText = '📡 FFT 스펙트럼 피리오도그램(주파수 파워) 보기';
+      else if (chartModeIndex === 5) btn.innerText = '🌀 Haar 웨이블릿(DWT) 다중해상도 에너지 보기';
       else btn.innerText = '📈 시계열 예측 & Conformal 신뢰구간 보기';
       if (currentResponse) {
         renderForecastChart(currentResponse.ml_forecast, currentResponse.anomaly_detection, currentResponse.jev_judgment);
@@ -2577,6 +2588,35 @@
                 data: bins.map(b => b.normalized_power_pct),
                 backgroundColor: 'rgba(0, 240, 255, 0.68)',
                 borderColor: '#00f0ff',
+                borderWidth: 1.5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#cfe9ff', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
+              y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      if (chartModeIndex === 6 && ml_forecast.wavelet_and_chaos?.wavelet_energy_spectrum) {
+        const wls = ml_forecast.wavelet_and_chaos.wavelet_energy_spectrum;
+        forecastChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: wls.map(w => w.level),
+            datasets: [
+              {
+                label: `3-Level Haar DWT 웨이블릿 에너지 비중 (% · Lyapunov λ_max=${ml_forecast.wavelet_and_chaos.maximal_lyapunov_exponent})`,
+                data: wls.map(w => w.energy_share_pct),
+                backgroundColor: ['rgba(255, 51, 102, 0.72)', 'rgba(255, 184, 0, 0.72)', 'rgba(184, 102, 255, 0.72)', 'rgba(0, 255, 157, 0.72)'],
+                borderColor: ['#ff3366', '#ffb800', '#b866ff', '#00ff9d'],
                 borderWidth: 1.5
               }
             ]

@@ -98,6 +98,9 @@ def test_ml_forecasting_best_practices() -> None:
     assert 0.0 < fd["intrinsic_forecastability_pct"] <= 100.0
     assert len(cps["periodogram_bins"]) == 8
     assert cps["periodogram_bins"][3]["period_hours"] == 24
+    wc = ml["wavelet_and_chaos"]
+    assert len(wc["wavelet_energy_spectrum"]) == 4
+    assert "maximal_lyapunov_exponent" in wc
 
 
 def test_realtime_anomaly_detection_and_voice_briefing() -> None:
@@ -135,6 +138,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     gte = jev["game_theoretic_equilibrium"]
     assert gte["minimax_defense_survival_pct"] > 0.0
     assert len(gte["attacker_best_response_mixed"]) == 4
+    mkc = jev["markov_kill_chain"]
+    assert mkc["next_tactic_probability"] > 0.0
+    assert len(mkc["state_posterior_distribution"]) == 5
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -157,6 +163,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert kc["ocsf_event"]["class_uid"] == 2004
     assert "fail2ban-client" in kc["ansible_playbook_yaml"]
     assert "forbid" in kc["cedar_policy"]
+    assert "TracingPolicy" in kc["cilium_tetragon_yaml"]
+    assert kc["aws_wafv2_json"]["Priority"] == 1
+    assert "NetControl::drop_address" in kc["zeek_script"]
 
     # Verify SOAR Automated Playbook Executor & Kali Red-Team 5-Tier Simulator
     from openjarvis_splunk.server import soar_executor
@@ -362,5 +371,11 @@ def test_v3_persistence_ingestor_soar_rollback_and_jev_feedback() -> None:
 
         openapi = await get_openapi_spec()
         assert "openapi" in openapi and "/api/command" in openapi["paths"]
+
+        from openjarvis_splunk.server import run_enterprise_benchmark_suite
+
+        bench = await run_enterprise_benchmark_suite()
+        assert bench["metrics_evaluated"] == 7
+        assert bench["mean_conformal_coverage_pct"] >= 80.0
 
     _run_coro_sync(_verify_async_handlers())

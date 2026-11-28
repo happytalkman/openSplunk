@@ -992,7 +992,46 @@ export class SentinelStateDO extends DurableObject<Env> {
             "/api/default/{stream}/_json": { post: { summary: "OpenObserve bulk JSON stream ingestion" } },
             "/v1/logs": { post: { summary: "OpenTelemetry OTLP/HTTP JSON log ingestion" } },
             "/metrics": { get: { summary: "Prometheus OpenMetrics scrape endpoint" } },
+            "/api/benchmark": { get: { summary: "Automated multi-metric ML & Conformal benchmark suite" } },
           },
+        });
+      }
+
+      if (method === "GET" && path === "/api/benchmark") {
+        const metrics: [string, string][] = [
+          ["cpu_usage", "CPU 사용률 (%)"],
+          ["error_rate", "서비스 에러 발생 건수 (건/시간)"],
+          ["pfsense_firewall_blocks", "pfSense 방화벽 차단 패킷 (건/시간)"],
+          ["ips_suricata_drops", "IPS 침입 방지 시그니처 Drop 이벤트 (건/시간)"],
+          ["ids_sguild_alerts", "Security Onion Sguild IDS 침입 탐지 Alert (건/시간)"],
+          ["linux_auth_failures", "Linux auth.log SSH 인증 실패 감사 로그 (건/시간)"],
+          ["nginx_waf_attacks", "Nginx & ModSecurity 웹 공격 차단 로그 (건/시간)"],
+        ];
+        const results = metrics.map(([mKey, mLbl]) => {
+          const recs = generateRealisticTelemetry(mKey, 168, false);
+          const fc = runForecastingPipeline(recs, 24, mLbl);
+          const bestM = fc.selected_model;
+          const mInfo = fc.models[bestM];
+          return {
+            metric: mKey,
+            label: mLbl,
+            winning_model: bestM,
+            statistical_tier: mInfo.statistical_tier,
+            rmse: mInfo.rmse,
+            r2_score: mInfo.r2_score,
+            conformal_95_coverage_pct: fc.conformal_prediction.empirical_coverage_95_pct,
+            hurst_exponent: fc.fractal_dynamics.hurst_exponent,
+            lyapunov_exponent: fc.wavelet_and_chaos.maximal_lyapunov_exponent,
+          };
+        });
+        const meanR2 = Number((results.reduce((a, r) => a + r.r2_score, 0) / results.length).toFixed(3));
+        const meanCov = Number((results.reduce((a, r) => a + r.conformal_95_coverage_pct, 0) / results.length).toFixed(1));
+        return jsonResponse({
+          benchmark_version: "v9.0",
+          metrics_evaluated: results.length,
+          mean_r2_score: meanR2,
+          mean_conformal_coverage_pct: meanCov,
+          results,
         });
       }
 

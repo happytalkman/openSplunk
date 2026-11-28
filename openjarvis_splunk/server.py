@@ -660,5 +660,45 @@ async def prometheus_metrics_exporter() -> str:
 
 @app.get("/api/openapi.json")
 async def get_openapi_spec() -> Dict[str, Any]:
-    """Self-describing OpenAPI 3.1.0 specification for all 24 enterprise endpoints."""
+    """Self-describing OpenAPI 3.1.0 specification for all 25 enterprise endpoints."""
     return app.openapi()
+
+
+@app.get("/api/benchmark")
+async def run_enterprise_benchmark_suite() -> Dict[str, Any]:
+    """Runs an automated benchmark sweep across core infrastructure & 5-Tier SecOps metrics."""
+    metrics = [
+        ("cpu_usage", "CPU 사용률 (%)"),
+        ("error_rate", "서비스 에러 발생 건수 (건/시간)"),
+        ("pfsense_firewall_blocks", "pfSense 방화벽 차단 패킷 (건/시간)"),
+        ("ips_suricata_drops", "IPS 침입 방지 시그니처 Drop 이벤트 (건/시간)"),
+        ("ids_sguild_alerts", "Security Onion Sguild IDS 침입 탐지 Alert (건/시간)"),
+        ("linux_auth_failures", "Linux auth.log SSH 인증 실패 감사 로그 (건/시간)"),
+        ("nginx_waf_attacks", "Nginx & ModSecurity 웹 공격 차단 로그 (건/시간)"),
+    ]
+    results: List[Dict[str, Any]] = []
+    for m_key, m_lbl in metrics:
+        records = splunk_connector._generate_realistic_telemetry(metric=m_key, hours=168, inject_spike=False)
+        fc = ml_forecaster.run_forecasting_pipeline(df=records, target_col="value", horizon_hours=24, metric_label=m_lbl)
+        best_m = fc["selected_model"]
+        m_info = fc["models"][best_m]
+        results.append(
+            {
+                "metric": m_key,
+                "label": m_lbl,
+                "winning_model": best_m,
+                "statistical_tier": m_info.get("statistical_tier"),
+                "rmse": m_info["rmse"],
+                "r2_score": m_info["r2_score"],
+                "conformal_95_coverage_pct": fc["conformal_prediction"]["empirical_coverage_95_pct"],
+                "hurst_exponent": fc["fractal_dynamics"]["hurst_exponent"],
+                "lyapunov_exponent": fc["wavelet_and_chaos"]["maximal_lyapunov_exponent"],
+            }
+        )
+    return {
+        "benchmark_version": "v9.0",
+        "metrics_evaluated": len(results),
+        "mean_r2_score": round(sum(r["r2_score"] for r in results) / len(results), 3),
+        "mean_conformal_coverage_pct": round(sum(r["conformal_95_coverage_pct"] for r in results) / len(results), 1),
+        "results": results,
+    }

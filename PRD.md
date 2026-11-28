@@ -2,7 +2,7 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v8.0.0 ("Nash Game-Theoretic & 24-Target Autonomous Cyber-Sovereign Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
+- **문서 버전**: v9.0.0 ("Wavelet-Chaos & 27-Target Autonomous Cyber-Hyperion Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
 - **작성일**: 2026-11-28
 - **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
@@ -213,6 +213,10 @@ flowchart TD
    * **Discrete Fourier 스펙트럼 피리오도그램 (`periodogram_bins`) & 6-모드 인터랙티브 차트**: 후보 주기(`168h, 84h, 48h, 24h, 12h, 8h, 6h, 4h`)별 스펙트럼 파워 밀도를 추출하고 6번째 차트 뷰(**`📡 FFT 스펙트럼 피리오도그램(주파수 파워) 보기`**)로 시각화합니다.
    * **Stackelberg / Nash 제로섬 미니맥스 사이버 방어 게임 균형 (`game_theoretic_equilibrium`)**: 공격자 전술 혼합 전략(`T1046, T1190, T1110, T1505`)과 방어자 리더 혼합 전략 간의 미니맥스 생존율(`minimax_defense_survival_pct`) 및 Nash 후회 상한(`nash_regret_bound`)을 계산합니다.
    * **MITRE D3FEND 방어 카운터메저 온톨로지 (`d3fend_countermeasures`) & 24-타겟 Omni-Compiler**: 각 ATT&CK 공격 기법에 대응하는 MITRE D3FEND 방어 기법(`D3-NTA, D3-ITF, D3-PSA, D3-AL, D3-ALF`)을 자동 매핑하며, **OCSF v1.1.0 Detection Finding (JSON)**, **Ansible SOAR 자동 격리 플레이북 (YAML)**, **AWS Cedar Zero-Trust Policy-as-Code**를 추가하여 총 24종 타겟을 동시 생성합니다.
+9. **v9.0 "Wavelet-Chaos & 27-Target Autonomous Cyber-Hyperion Edition" 고도화**:
+   * **3-Level Dyadic Haar 이산 웨이블릿 변환(DWT) & Rosenstein 최대 랴푸노프 지수 (`wavelet_and_chaos`)**: 시계열을 `D1 (2h)`, `D2 (4h)`, `D3 (8h)` 고주파 버스트 디테일과 `A3 (8h+)` 기저 추세 에너지로 다중해상도 분해하고, 위상 궤적 발산율($\lambda_{\max}$)을 계산하여 7번째 차트 뷰(**`🌀 Haar 웨이블릿(DWT) 다중해상도 에너지 보기`**)로 시각화합니다.
+   * **1차 은닉 마르코프 킬체인(HMM Viterbi 사후 분포 `markov_kill_chain`)**: 관측된 5계층 침투 징후로부터 공격자의 차기 전술 전이 확률 분포(`TA0043 -> TA0001 -> TA0006 -> TA0009 -> TA0010`)를 추정합니다.
+   * **27-타겟 Omni-Compiler & 전수 벤치마크 API (`GET /api/benchmark`)**: **Cilium Tetragon eBPF Kprobe TracingPolicy (`Sigkill`)**, **AWS WAFv2 WebACL Rule (JSON)**, **Zeek (Bro) NSM Autonomous NetControl 스크립트 (`.zeek`)** 를 추가하여 총 27종 타겟을 동시 컴파일하며, 7대 핵심 지표 전수 ML/Conformal/프랙탈 벤치마크 스위트 API를 제공합니다.
 
 ---
 

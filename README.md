@@ -112,6 +112,11 @@
 * **Stackelberg / Nash 제로섬 미니맥스 사이버 방어 게임 균형 (`game_theoretic_equilibrium`)**: 공격자-방어자 혼합 전략 내시 균형 생존율(`minimax_defense_survival_pct`)과 후회 경계(`nash_regret_bound`)를 실시간 산출합니다.
 * **MITRE D3FEND 방어 온톨로지 (`D3-NTA, D3-ITF, D3-PSA, D3-AL, D3-ALF`) & 24-타겟 Omni-Compiler**: **OCSF v1.1.0 Detection Finding (JSON)**, **Ansible SOAR 자동 격리 플레이북 (YAML)**, **AWS Cedar Zero-Trust Policy-as-Code**를 추가하여 총 **24종** 타겟을 단일 음성 명령으로 동시 컴파일합니다.
 
+### 12. v9.0 "Wavelet-Chaos & 27-Target Autonomous Cyber-Hyperion Edition" 고도화
+* **3-Level Dyadic Haar 이산 웨이블릿 변환(DWT) & Rosenstein 최대 랴푸노프 지수($\lambda_{\max}$) (`wavelet_and_chaos`)**: 7-모드 인터랙티브 차트(**`🌀 Haar 웨이블릿(DWT) 다중해상도 에너지 보기`** 추가)로 스케일별(`2h, 4h, 8h`) 에너지 비중과 카오스 안정성을 분석합니다.
+* **은닉 마르코프 킬체인(HMM Viterbi 사후 분포 `markov_kill_chain`)**: 공격자의 차기 MITRE 전술 전이 확률을 예측하여 Jev 패널에 실시간 표시합니다.
+* **27-타겟 Omni-Compiler & 전수 벤치마크 엔드포인트 (`GET /api/benchmark`)**: **Cilium Tetragon eBPF Kprobe `TracingPolicy` (`Sigkill`)**, **AWS WAFv2 Rule (JSON)**, **Zeek NSM Autonomous NetControl (`.zeek`)** 을 추가하여 총 **27종** 타겟을 동시 컴파일합니다.
+
 ---
 
 ## 프로젝트 디렉터리 구조 (Directory Structure)

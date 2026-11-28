@@ -507,6 +507,73 @@ when {{
     context.touched_secops_tiers >= 3
 }};"""
 
+    cilium_tetragon_yaml = f"""# Cilium Tetragon eBPF Kernel Kprobe TracingPolicy — Zero-Latency Process & Socket Enforcement (v9.0)
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: openjarvis-tetragon-ebpf-sigkill
+spec:
+  kprobes:
+    - call: "tcp_connect"
+      syscall: false
+      args:
+        - index: 0
+          type: "sock"
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: "DAddr"
+              values: ["{clean_ip}"]
+          matchActions:
+            - action: Sigkill"""
+
+    aws_wafv2_json = {
+        "Name": "OpenJarvis-Jev-Autonomous-ZeroTrust-Rule",
+        "Priority": 1,
+        "Action": {"Block": {"CustomResponse": {"ResponseCode": 403}}},
+        "VisibilityConfig": {
+            "SampledRequestsEnabled": True,
+            "CloudWatchMetricsEnabled": True,
+            "MetricName": "OpenJarvisJevBlockedAttacker",
+        },
+        "Statement": {
+            "OrStatement": {
+                "Statements": [
+                    {"IPSetReferenceStatement": {"ARN": f"arn:aws:wafv2:ap-northeast-2:000000000000:regional/ipset/{clean_ip}"}},
+                    {
+                        "SqliMatchStatement": {
+                            "FieldToMatch": {"QueryString": {}},
+                            "TextTransformations": [{"Priority": 0, "Type": "URL_DECODE"}],
+                        }
+                    },
+                ]
+            }
+        },
+    }
+
+    zeek_script = f"""# Zeek (formerly Bro) Network Security Monitoring Autonomous Notice & NetControl Quarantine (v9.0)
+@load base/frameworks/notice
+@load base/frameworks/netcontrol
+
+module OpenJarvisSentinel;
+
+export {{
+    redef enum Notice::Type += {{ Correlated_5Tier_Intrusion }};
+    const blocked_attacker: addr = {clean_ip} &redef;
+}}
+
+event zeek_init() {{
+    NetControl::drop_address(blocked_attacker, 24hrs, "OpenJarvis Jev System-One Autonomous 5-Tier Block");
+}}
+
+event connection_established(c: connection) {{
+    if ( c$id$orig_h == blocked_attacker ) {{
+        NOTICE([$note=Correlated_5Tier_Intrusion,
+                $conn=c,
+                $msg=fmt("OpenJarvis 5-Tier Correlated Attacker %s blocked via Zeek NetControl", c$id$orig_h)]);
+    }}
+}}"""
+
     return {
         "architecture_ref": "realagin.tistory.com/38",
         "attacker_ip": attacker_ip,
@@ -527,6 +594,9 @@ when {{
         "ocsf_event": ocsf_event,
         "ansible_playbook_yaml": ansible_playbook_yaml,
         "cedar_policy": cedar_policy,
+        "cilium_tetragon_yaml": cilium_tetragon_yaml,
+        "aws_wafv2_json": aws_wafv2_json,
+        "zeek_script": zeek_script,
         "d3fend_countermeasures": d3fend_countermeasures,
         "compliance_controls": compliance_controls,
         "ueba_entity_risk": ueba_entity_risk,

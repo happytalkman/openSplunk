@@ -898,6 +898,64 @@ class TimeSeriesMLForecaster:
             "intrinsic_forecastability_pct": forecastability_idx,
         }
 
+        # 12. 3-Level Haar Discrete Wavelet Transform (DWT) & Rosenstein Maximal Lyapunov Exponent (v9.0)
+        approx = np.array(tail_vals, dtype=float)
+        wavelet_levels: List[Dict[str, Any]] = []
+        total_wav_energy = 0.0
+        for lvl in range(1, 4):
+            even_len = (len(approx) // 2) * 2
+            if even_len < 2:
+                break
+            a_next = (approx[:even_len:2] + approx[1:even_len:2]) / math.sqrt(2.0)
+            d_curr = (approx[:even_len:2] - approx[1:even_len:2]) / math.sqrt(2.0)
+            e_lvl = float(np.sum(d_curr**2))
+            total_wav_energy += e_lvl
+            wavelet_levels.append(
+                {
+                    "level": f"D{lvl} ({2**lvl}h 스케일 고주파 디테일)",
+                    "scale_hours": 2**lvl,
+                    "detail_energy": round(e_lvl, 2),
+                    "peak_coeff": round(float(np.max(np.abs(d_curr))), 3),
+                }
+            )
+            approx = a_next
+        a3_energy = float(np.sum(approx**2))
+        total_wav_energy += a3_energy + 1e-9
+        wavelet_levels.append(
+            {
+                "level": "A3 (8h+ 기저 저주파 근사 추세)",
+                "scale_hours": 8,
+                "detail_energy": round(a3_energy, 2),
+                "peak_coeff": round(float(np.max(np.abs(approx))) if len(approx) else 0.0, 3),
+            }
+        )
+        for wl in wavelet_levels:
+            wl["energy_share_pct"] = round((wl["detail_energy"] / total_wav_energy) * 100.0, 1)
+
+        # Rosenstein-proxy Maximal Lyapunov Exponent (lambda_max)
+        divs: List[float] = []
+        for i_l in range(tail_n - 4):
+            best_d0 = float("inf")
+            best_d3 = 0.0
+            for j_l in range(tail_n - 4):
+                if abs(i_l - j_l) <= 2:
+                    continue
+                d0 = abs(float(tail_vals[i_l] - tail_vals[j_l]))
+                if 1e-4 < d0 < best_d0:
+                    best_d0 = d0
+                    best_d3 = max(1e-4, abs(float(tail_vals[i_l + 3] - tail_vals[j_l + 3])))
+            if best_d0 < float("inf"):
+                divs.append(math.log(best_d3 / best_d0) / 3.0)
+        lyapunov_max = round(float(np.mean(divs)) if divs else 0.012, 4)
+        wavelet_and_chaos = {
+            "transform": "3-Level Dyadic Haar Discrete Wavelet Transform (DWT) + Rosenstein Lyapunov Exponent",
+            "maximal_lyapunov_exponent": lyapunov_max,
+            "chaos_stability": (
+                "DETERMINISTIC_STABLE_ATTRACTOR" if lyapunov_max <= 0.05 else "WEAKLY_CHAOTIC_HIGH_SENSITIVITY"
+            ),
+            "wavelet_energy_spectrum": wavelet_levels,
+        }
+
         return {
             "metric_label": metric_label,
             "horizon_hours": horizon_hours,
@@ -925,6 +983,7 @@ class TimeSeriesMLForecaster:
             "change_point_and_spectral": change_point_and_spectral,
             "drift_and_proper_scoring": drift_and_proper_scoring,
             "fractal_dynamics": fractal_dynamics,
+            "wavelet_and_chaos": wavelet_and_chaos,
             "historical_series": historical_series,
             "future_forecast": future_points,
             "seasonal_decomposition": decomp_series,
