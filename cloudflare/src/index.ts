@@ -965,6 +965,37 @@ export class SentinelStateDO extends DurableObject<Env> {
         });
       }
 
+      if (method === "GET" && path === "/api/openapi.json") {
+        return jsonResponse({
+          openapi: "3.1.0",
+          info: {
+            title: "OpenJarvis x Splunk x OpenObserve x Jev System-One Enterprise API",
+            version: "6.0.0",
+            description:
+              "Voice-Conversational Predictive Analytics, Split-Conformal & Tukey HSD ML, Jev RLCD & Thompson Sampling Bandit, 5-Tier SecOps & SOAR Platform",
+          },
+          servers: [{ url: "https://splunk.weaid.ai" }, { url: "http://127.0.0.1:8090" }],
+          paths: {
+            "/api/status": { get: { summary: "Full platform status, 5-Primitives, storage & calibration" } },
+            "/api/command": { post: { summary: "Execute voice/text NL->SPL/SQL + ML forecast + Jev RLCD + Neural TTS" } },
+            "/api/voice/transcribe": { post: { summary: "Gemini 3.5 Transcribe STT + optional auto-execute" } },
+            "/api/voice/tts": { post: { summary: "Gemini 3.8 Flash 24kHz PCM16->WAV Neural TTS" } },
+            "/api/soar/execute": { post: { summary: "Execute autonomous SOAR remediation playbook" } },
+            "/api/soar/history": { get: { summary: "List persistent SQLite WAL SOAR audit trail" } },
+            "/api/soar/rollback/{execution_id}": { post: { summary: "One-click rollback of SOAR playbook" } },
+            "/api/ingest/logs": { post: { summary: "Ingest & normalize 5-tier raw security logs" } },
+            "/api/ingest/recent": { get: { summary: "Query recent ingested logs & attacker summary" } },
+            "/api/jev/feedback": { post: { summary: "Online RLCD Brier & Thompson Sampling feedback loop" } },
+            "/api/secops/simulate_attack": { post: { summary: "Simulate Kali Linux 5-tier intrusion campaign" } },
+            "/api/secops/stix": { get: { summary: "Export OASIS STIX 2.1 threat intelligence bundle" } },
+            "/services/collector/event": { post: { summary: "Splunk HEC wire-compatible event ingestion" } },
+            "/api/default/{stream}/_json": { post: { summary: "OpenObserve bulk JSON stream ingestion" } },
+            "/v1/logs": { post: { summary: "OpenTelemetry OTLP/HTTP JSON log ingestion" } },
+            "/metrics": { get: { summary: "Prometheus OpenMetrics scrape endpoint" } },
+          },
+        });
+      }
+
       return jsonResponse({ detail: "Endpoint not found" }, 404);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

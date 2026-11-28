@@ -656,3 +656,9 @@ async def prometheus_metrics_exporter() -> str:
         f'openjarvis_jev_brier_score {cal.get("brier_score", 0.0)}',
     ]
     return "\n".join(lines) + "\n"
+
+
+@app.get("/api/openapi.json")
+async def get_openapi_spec() -> Dict[str, Any]:
+    """Self-describing OpenAPI 3.1.0 specification for all 24 enterprise endpoints."""
+    return app.openapi()

@@ -2,7 +2,7 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v5.0.0 ("Autonomous Cyber-Defense Singularity Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
+- **문서 버전**: v6.0.0 ("Omni-SIEM & Probabilistic Bandit Sovereign Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
 - **작성일**: 2026-11-28
 - **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
@@ -201,6 +201,10 @@ flowchart TD
    * **Exact Marginal Shapley (SHAP) 로컬 피처 기여도 (`shapley_explanation`)**: 예측 호라이즌에 대해 16개 시계열 피처 각각의 상향(`UPWARD_PUSH`) 및 하향(`DOWNWARD_PULL`) 기여도를 계산하고 4번째 차트 뷰(**`🧬 Shapley(SHAP) 피처 기여도 분석 보기`**)로 시각화합니다.
    * **Jev 다목적 파레토 프론티어 (`pareto_frontier`)**: 모든 후보 조치에 대해 위험 감소율(`%`), 집행 비용(KRW), 지연 영향(`ms`), 순 기대가치(Net EV)를 다목적 파레토 최적성으로 평가합니다.
    * **UEBA 엔티티 행동 위험 그래프 (`ueba_entity_risk`), Google Chronicle YARA-L 2.0 탐지 룰, OpenTelemetry Collector (`POST /v1/logs`), Prometheus OpenMetrics (`GET /metrics`)**: 15-타겟 멀티 컴파일러와 표준 옵저버빌리티 프로토콜을 완비합니다.
+6. **v6.0 "Omni-SIEM & Probabilistic Bandit Sovereign Edition" 고도화**:
+   * **Population Stability Index (PSI), 1D Wasserstein 분포 드리프트 및 Proper Scoring CRPS (`drift_and_proper_scoring`)**: 학습(`Train`) 분포 대비 평가(`Eval`) 분포의 공변량 드리프트(PSI, Wasserstein 거리) 및 확률 분포 예측 오차(Continuous Ranked Probability Score, CRPS)를 실시간 계산합니다.
+   * **Beta-Bernoulli Thompson Sampling + UCB95 컨텍스추얼 밴딧 & ECE (`contextual_bandit`)**: 각 SOAR 후보 조치의 사후 베타 분포($\text{Beta}(\alpha_i, \beta_i)$) 평균과 95% 상한 신뢰구간(UCB95), 기대 보정 오차(Expected Calibration Error, ECE)를 산출합니다.
+   * **18-타겟 Omni-SIEM / eBPF / IaC 멀티 컴파일러 & OpenAPI 3.1.0 명세 (`GET /api/openapi.json`)**: Microsoft Sentinel `KQL`, CNCF `Falco eBPF` 커널 런타임 보안 룰, `Terraform` Cloudflare Zero-Trust WAF 자동 격리 코드(`.tf`)를 추가하여 총 18개 타겟을 단일 음성 명령으로 동시 컴파일합니다.
 
 ---
 

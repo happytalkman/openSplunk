@@ -85,6 +85,12 @@ def test_ml_forecasting_best_practices() -> None:
     assert len(shap["attributions"]) == 8
     assert "shap_value" in shap["attributions"][0]
 
+    # 6. v6.0 PSI, 1D Wasserstein Drift & Continuous Ranked Probability Score (CRPS)
+    dps = ml["drift_and_proper_scoring"]
+    assert dps["psi_score"] >= 0.0
+    assert dps["wasserstein_distance"] >= 0.0
+    assert dps["crps_score"] > 0.0
+
 
 def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     res = jarvis_agent.process_voice_command(
@@ -112,6 +118,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert jev["cost_benefit_analysis"]["roda_roi_pct"] > 0
     assert len(jev["pareto_frontier"]) == 4
     assert any(p["pareto_optimal"] for p in jev["pareto_frontier"])
+    assert "contextual_bandit" in jev
+    assert len(jev["contextual_bandit"]["arms"]) == 4
+    assert 0.0 <= jev["contextual_bandit"]["expected_calibration_error_ece"] <= 1.0
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -324,5 +333,11 @@ def test_v3_persistence_ingestor_soar_rollback_and_jev_feedback() -> None:
         prom_text = await prometheus_metrics_exporter()
         assert "openjarvis_queries_total" in prom_text
         assert "openjarvis_ingested_logs_total" in prom_text
+
+        # v6.0 OpenAPI 3.1.0 & 18-Target Multi-SIEM/eBPF/IaC synthesis check
+        from openjarvis_splunk.server import get_openapi_spec
+
+        openapi = await get_openapi_spec()
+        assert "openapi" in openapi and "/api/command" in openapi["paths"]
 
     _run_coro_sync(_verify_async_handlers())

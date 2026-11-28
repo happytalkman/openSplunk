@@ -794,6 +794,45 @@ class TimeSeriesMLForecaster:
             "regime_shift_active": len(change_points) > 0,
         }
 
+        # 10. Population Stability Index (PSI), 1D Wasserstein Drift & Proper Scoring CRPS (v6.0)
+        q_edges = np.percentile(y_train, [0, 20, 40, 60, 80, 100])
+        q_edges[0] -= 1e-5
+        q_edges[-1] += 1e-5
+        train_hist, _ = np.histogram(y_train, bins=q_edges)
+        eval_hist, _ = np.histogram(eval_y, bins=q_edges)
+        p_train_bins = np.maximum(train_hist / max(len(y_train), 1), 1e-4)
+        p_eval_bins = np.maximum(eval_hist / max(len(eval_y), 1), 1e-4)
+        psi_val = float(np.sum((p_eval_bins - p_train_bins) * np.log(p_eval_bins / p_train_bins)))
+
+        quant_grid = np.linspace(5, 95, 19)
+        wasserstein_1d = float(np.mean(np.abs(np.percentile(y_train, quant_grid) - np.percentile(eval_y, quant_grid))))
+        wasserstein_norm = wasserstein_1d / max(float(np.std(y_train)), 1e-4)
+
+        # Gaussian & Conformal Continuous Ranked Probability Score (CRPS)
+        sigma_crps = max(res_std, 1e-4)
+        z_crps = (eval_y - eval_best_preds) / sigma_crps
+        phi_pdf = np.exp(-0.5 * z_crps**2) / math.sqrt(2.0 * math.pi)
+        erf_vec = np.vectorize(math.erf)(z_crps / math.sqrt(2.0))
+        crps_vals = sigma_crps * (z_crps * erf_vec + 2.0 * phi_pdf - 1.0 / math.sqrt(math.pi))
+        mean_crps = float(np.mean(np.abs(crps_vals)))
+
+        drift_status = (
+            "CRITICAL_COVARIATE_SHIFT"
+            if psi_val >= 0.25
+            else ("MODERATE_DRIFT_WATCH" if psi_val >= 0.10 else "STABLE_DISTRIBUTION")
+        )
+        drift_and_proper_scoring = {
+            "psi_score": round(psi_val, 4),
+            "psi_status": drift_status,
+            "wasserstein_distance": round(wasserstein_1d, 3),
+            "normalized_wasserstein": round(wasserstein_norm, 3),
+            "crps_score": round(mean_crps, 3),
+            "interpretation_kr": (
+                f"학습-평가 분포 안정성 지수(PSI={psi_val:.3f}, {drift_status}) 및 "
+                f"Wasserstein 거리 {wasserstein_1d:.2f}, 확률분포 예측오차(CRPS) {mean_crps:.3f}로 검증되었습니다."
+            ),
+        }
+
         return {
             "metric_label": metric_label,
             "horizon_hours": horizon_hours,
@@ -819,6 +858,7 @@ class TimeSeriesMLForecaster:
             },
             "conformal_prediction": conformal_report,
             "change_point_and_spectral": change_point_and_spectral,
+            "drift_and_proper_scoring": drift_and_proper_scoring,
             "historical_series": historical_series,
             "future_forecast": future_points,
             "seasonal_decomposition": decomp_series,

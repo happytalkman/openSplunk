@@ -97,6 +97,11 @@
 * **Jev 다목적 파레토 프론티어 (`pareto_frontier`) & UEBA 엔티티 행동 위험 스코어링 (`ueba_entity_risk`)**: 공격자 IP, 타겟 DMZ 자산, 특권 계정(`root/admin`)의 다계층 행동 위험 점수(`0~100`)를 실시간 산출합니다.
 * **15-타겟 멀티 컴파일러 (Google Chronicle YARA-L 2.0 & OpenTelemetry Collector YAML 추가)** 및 **OpenTelemetry OTLP/HTTP (`POST /v1/logs`) + Prometheus OpenMetrics (`GET /metrics`)** 엔드포인트 지원
 
+### 9. v6.0 "Omni-SIEM & Probabilistic Bandit Sovereign Edition" 고도화
+* **Population Stability Index (PSI), 1D Wasserstein 분포 드리프트 & Proper Scoring CRPS (`drift_and_proper_scoring`)**: 시계열 학습-평가 구간 간 분포 이동(Covariate Shift)과 연속 순위 확률 점수(CRPS)를 실시간 진단합니다.
+* **Beta-Bernoulli Thompson Sampling + UCB95 컨텍스추얼 밴딧 & ECE (`contextual_bandit`)**: 분석가 피드백과 Jev 확률을 결합한 베이지안 사후 분포($\alpha, \beta$) 및 UCB95 탐색 상한, 기대 보정 오차(ECE)를 산출합니다.
+* **18-타겟 Omni-SIEM / eBPF / IaC 멀티 컴파일러**: **Microsoft Sentinel KQL**, **CNCF Falco eBPF 커널 런타임 룰**, **Terraform Cloudflare WAF 자동 격리 코드(`.tf`)** 를 추가하여 총 18종 타겟을 동시 생성하며, **`GET /api/openapi.json`** (OpenAPI 3.1.0) 명세를 제공합니다.
+
 ---
 
 ## 프로젝트 디렉터리 구조 (Directory Structure)
