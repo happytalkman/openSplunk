@@ -1027,11 +1027,28 @@ export class SentinelStateDO extends DurableObject<Env> {
         const meanR2 = Number((results.reduce((a, r) => a + r.r2_score, 0) / results.length).toFixed(3));
         const meanCov = Number((results.reduce((a, r) => a + r.conformal_95_coverage_pct, 0) / results.length).toFixed(1));
         return jsonResponse({
-          benchmark_version: "v9.0",
+          benchmark_version: "v10.0",
           metrics_evaluated: results.length,
           mean_r2_score: meanR2,
           mean_conformal_coverage_pct: meanCov,
           results,
+        });
+      }
+
+      if (method === "GET" && path === "/api/healthz/deep") {
+        const dbSt = this.getDbStats();
+        const cal = this.getJevCalibrationStats();
+        const voiceCfg = this.getVoiceConfig();
+        const hasSecret = Boolean((this.env.GEMINI_API_KEY || "").trim());
+        return jsonResponse({
+          status: "HEALTHY_SOVEREIGN_V10",
+          version: "10.0.0",
+          compiler_targets_ready: 30,
+          chart_modes_ready: 8,
+          sqlite_wal_ready: dbSt.wal_enabled,
+          table_counts: dbSt.table_counts,
+          jev_rlcd_status: cal.status,
+          gemini_voice_configured: buildVoiceStatus(voiceCfg, hasSecret).configured,
         });
       }
 

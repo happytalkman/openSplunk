@@ -574,6 +574,46 @@ event connection_established(c: connection) {{
     }}
 }}"""
 
+    crowdstrike_fql = f"""// CrowdStrike Falcon LogScale FQL — 5-Tier Multi-Stage Kill-Chain Correlation (v10.0)
+#repo IN ["fw_pfsense", "ips_suricata", "ids_sguild", "linux_audit", "web_nginx"]
+| attacker_ip := coalesce([src_ip, clientip, remote_addr])
+| attacker_ip = "{clean_ip}"
+| groupBy([attacker_ip], function=[
+    count(as=total_events),
+    collect([#repo], limit=5),
+    selectLast([@timestamp, mitre_technique])
+  ])
+| test(total_events >= 3)"""
+
+    opa_rego_policy = f"""# CNCF Open Policy Agent (OPA) Rego Zero-Trust Admission & API Gatekeeper Policy (v10.0)
+package openjarvis.zerotrust.authz
+
+default allow := false
+
+deny_attacker_ip contains "{clean_ip}"
+
+allow if {{
+    not deny_attacker_ip[input.source.ip]
+    input.jev_judgment.operational_severity < 7.0
+    input.jev_judgment.sla_breach_prob < 0.55
+}}"""
+
+    istio_authz_yaml = f"""# Istio Service Mesh Security — Zero-Trust L7 AuthorizationPolicy (v10.0)
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: openjarvis-jev-soar-mesh-deny
+  namespace: production-dmz
+spec:
+  action: DENY
+  rules:
+    - from:
+        - source:
+            remoteIpBlocks: ["{clean_ip}/32"]
+    - when:
+        - key: request.headers[user-agent]
+          values: ["*sqlmap*", "*Hydra*", "*Nmap*"]"""
+
     return {
         "architecture_ref": "realagin.tistory.com/38",
         "attacker_ip": attacker_ip,
@@ -597,6 +637,9 @@ event connection_established(c: connection) {{
         "cilium_tetragon_yaml": cilium_tetragon_yaml,
         "aws_wafv2_json": aws_wafv2_json,
         "zeek_script": zeek_script,
+        "crowdstrike_fql": crowdstrike_fql,
+        "opa_rego_policy": opa_rego_policy,
+        "istio_authz_yaml": istio_authz_yaml,
         "d3fend_countermeasures": d3fend_countermeasures,
         "compliance_controls": compliance_controls,
         "ueba_entity_risk": ueba_entity_risk,

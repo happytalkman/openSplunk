@@ -141,6 +141,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     mkc = jev["markov_kill_chain"]
     assert mkc["next_tactic_probability"] > 0.0
     assert len(mkc["state_posterior_distribution"]) == 5
+    pomdp = jev["pomdp_planner"]
+    assert pomdp["optimal_q_value_m_krw"] > 0.0
+    assert len(pomdp["q_table"]) == 4
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -166,6 +169,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert "TracingPolicy" in kc["cilium_tetragon_yaml"]
     assert kc["aws_wafv2_json"]["Priority"] == 1
     assert "NetControl::drop_address" in kc["zeek_script"]
+    assert "groupBy" in kc["crowdstrike_fql"]
+    assert "package openjarvis" in kc["opa_rego_policy"]
+    assert "AuthorizationPolicy" in kc["istio_authz_yaml"]
 
     # Verify SOAR Automated Playbook Executor & Kali Red-Team 5-Tier Simulator
     from openjarvis_splunk.server import soar_executor
@@ -190,10 +196,12 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert followup_res["intent"]["metric"] == "ids_sguild_alerts"
     assert followup_res["intent"]["horizon_hours"] == 48
 
-    # Verify 5-Tier Lead-Lag Cross-Correlation & Universal Sigma YAML Rule Generator + Global 8-Tier Posture Matrix
+    # Verify 5-Tier Lead-Lag Cross-Correlation, Granger F-test, Transfer Entropy & Universal Sigma YAML Rule Generator + Global 8-Tier Posture Matrix
     cs = followup_res["causal_sigma"]
     assert cs is not None
     assert len(cs["cross_tier_correlations"]) == 5
+    assert "granger_f_stat" in cs["cross_tier_correlations"][0]
+    assert cs["cross_tier_correlations"][0]["transfer_entropy_bits"] > 0.0
     assert "detection:" in cs["sigma_rule_yaml"]
     assert "selection_sguild:" in cs["sigma_rule_yaml"]
     assert len(followup_res["global_posture"]["tiers"]) == 8
@@ -372,10 +380,17 @@ def test_v3_persistence_ingestor_soar_rollback_and_jev_feedback() -> None:
         openapi = await get_openapi_spec()
         assert "openapi" in openapi and "/api/command" in openapi["paths"]
 
-        from openjarvis_splunk.server import run_enterprise_benchmark_suite
+        from openjarvis_splunk.server import (
+            deep_diagnostic_health_probe,
+            run_enterprise_benchmark_suite,
+        )
 
         bench = await run_enterprise_benchmark_suite()
         assert bench["metrics_evaluated"] == 7
         assert bench["mean_conformal_coverage_pct"] >= 80.0
+
+        deep_h = await deep_diagnostic_health_probe()
+        assert deep_h["status"] == "HEALTHY_SOVEREIGN_V10"
+        assert deep_h["compiler_targets_ready"] == 30
 
     _run_coro_sync(_verify_async_handlers())

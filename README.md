@@ -117,6 +117,11 @@
 * **은닉 마르코프 킬체인(HMM Viterbi 사후 분포 `markov_kill_chain`)**: 공격자의 차기 MITRE 전술 전이 확률을 예측하여 Jev 패널에 실시간 표시합니다.
 * **27-타겟 Omni-Compiler & 전수 벤치마크 엔드포인트 (`GET /api/benchmark`)**: **Cilium Tetragon eBPF Kprobe `TracingPolicy` (`Sigkill`)**, **AWS WAFv2 Rule (JSON)**, **Zeek NSM Autonomous NetControl (`.zeek`)** 을 추가하여 총 **27종** 타겟을 동시 컴파일합니다.
 
+### 13. v10.0 "Omni-Sovereign 30-Target & Causal-POMDP Singularity Edition" 고도화
+* **5계층 Granger 인과성 F-검정 (`granger_f_stat`) & 방향성 전달 엔트로피 (`transfer_entropy_bits`)**: 5대 보안 계층 간 정보 흐름(bits)과 인과적 선행성을 엄밀히 정량화합니다.
+* **3-Step 할인 POMDP 벨만 가치 반복 (`pomdp_planner`, $Q^*(b,a)$) & 8-모드 차트**: 8번째 차트 뷰(**`🔮 HMM 전술 전이 확률 & POMDP 벨만 가치 보기`**)와 상단 **`🏆 7대 지표 전수 벤치마크`** 원클릭 버튼을 제공합니다.
+* **30-타겟 Omni-Compiler & 심층 헬스 프로브 (`GET /api/healthz/deep`)**: **CrowdStrike Falcon LogScale FQL**, **CNCF OPA Rego Gatekeeper Policy**, **Istio Service Mesh L7 `AuthorizationPolicy`** 를 추가하여 총 **30종** 타겟을 단일 음성 명령으로 동시 생성합니다.
+
 ---
 
 ## 프로젝트 디렉터리 구조 (Directory Structure)
