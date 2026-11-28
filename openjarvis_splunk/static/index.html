@@ -1170,9 +1170,9 @@
       <!-- Generated Splunk SPL & OpenObserve DataFusion SQL Panel -->
       <div class="panel">
         <div class="panel-title">
-          <span>3. NATURAL LANGUAGE → 18-TARGET MULTI-SIEM / eBPF / IaC / THREAT-INTEL COMPILER (RBAC VERIFIED)</span>
+          <span>3. NATURAL LANGUAGE → 21-TARGET OMNI-SIEM / XDP-eBPF / K8s-CALICO / IaC / STIX 2.1 COMPILER</span>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:0.73rem; color:var(--emerald);">✔ 18-Target Multi-Compiler Active</span>
+            <span style="font-size:0.73rem; color:var(--emerald);">✔ 21-Target Omni-Compiler Active</span>
             <button class="btn btn-sm" id="copySplBtn" onclick="copyCurrentSplCode()" style="padding:3px 9px; font-size:0.71rem;">📋 현재 쿼리 복사</button>
           </div>
         </div>
@@ -1191,7 +1191,10 @@
           <button class="spl-tab" onclick="switchSplTab('suricata_rule', this)" style="border-color:var(--red); color:#ff99b3;">Suricata IPS `.rules`</button>
           <button class="spl-tab" onclick="switchSplTab('yaral2_rule', this)" style="border-color:var(--amber); color:#ffe066;">Chronicle YARA-L 2.0</button>
           <button class="spl-tab" onclick="switchSplTab('sentinel_kql', this)" style="border-color:#00a2ff; color:#7ad0ff;">Microsoft Sentinel KQL</button>
+          <button class="spl-tab" onclick="switchSplTab('elastic_eql', this)" style="border-color:#00d1b2; color:#80ffe5;">Elastic Security EQL</button>
           <button class="spl-tab" onclick="switchSplTab('falco_ebpf_yaml', this)" style="border-color:#ff7b00; color:#ffb366;">CNCF Falco eBPF Rule</button>
+          <button class="spl-tab" onclick="switchSplTab('xdp_ebpf_c', this)" style="border-color:#ff4757; color:#ff99a8;">Linux XDP/eBPF Kernel C</button>
+          <button class="spl-tab" onclick="switchSplTab('k8s_calico_yaml', this)" style="border-color:#3742fa; color:#99b3ff;">K8s Calico Zero-Trust Policy</button>
           <button class="spl-tab" onclick="switchSplTab('terraform_waf_hcl', this)" style="border-color:#9b59b6; color:#d7b3ff;">Terraform WAF IaC (.tf)</button>
           <button class="spl-tab" onclick="switchSplTab('otel_collector_yaml', this)" style="border-color:var(--emerald); color:#80ffcf;">OpenTelemetry Collector (YAML)</button>
           <button class="spl-tab" onclick="switchSplTab('stix21_json', this)" style="border-color:var(--cyan); color:var(--cyan);">OASIS STIX 2.1 Bundle (JSON)</button>
@@ -1930,7 +1933,10 @@
       if (tabKey === 'suricata_rule') return data.secops_kill_chain?.suricata_inline_rule || '';
       if (tabKey === 'yaral2_rule') return data.secops_kill_chain?.yaral2_rule || '';
       if (tabKey === 'sentinel_kql') return data.secops_kill_chain?.sentinel_kql || '';
+      if (tabKey === 'elastic_eql') return data.secops_kill_chain?.elastic_eql || '';
       if (tabKey === 'falco_ebpf_yaml') return data.secops_kill_chain?.falco_ebpf_yaml || '';
+      if (tabKey === 'xdp_ebpf_c') return data.secops_kill_chain?.xdp_ebpf_c || '';
+      if (tabKey === 'k8s_calico_yaml') return data.secops_kill_chain?.k8s_calico_yaml || '';
       if (tabKey === 'terraform_waf_hcl') return data.secops_kill_chain?.terraform_waf_hcl || '';
       if (tabKey === 'otel_collector_yaml') return data.secops_kill_chain?.otel_collector_yaml || '';
       if (tabKey === 'stix21_json') return JSON.stringify(data.secops_kill_chain?.stix21_bundle || {}, null, 2);
@@ -2070,14 +2076,16 @@
       const cba = jev.cost_benefit_analysis;
       const pf = jev.pareto_frontier || [];
       const cb = jev.contextual_bandit;
+      const evt = jev.tail_risk_evt;
       const utilEl = document.getElementById('jevUtilityPills');
       if (utilEl && uq && cba) {
         const paretoCount = pf.filter(p => p.pareto_optimal).length;
         const topArm = cb?.arms?.[0];
         const banditNote = topArm ? ` | 🎰 Thompson Bandit UCB95: ${(topArm.ucb95_exploration_bound * 100).toFixed(1)}% (ECE: ${cb.expected_calibration_error_ece})` : '';
+        const evtNote = evt ? `<span class="stat-pill" style="border-color:var(--amber); color:var(--amber);">📉 EVT 99% Tail-Risk (CVaR₉₉): ₩${Number(evt.cvar_99_expected_shortfall_krw).toLocaleString()} → 방어 후 ₩${Number(evt.cvar_99_post_soar_krw).toLocaleString()} (Kelly 최적배분 ${evt.kelly_allocation_pct}%)</span>` : '';
         utilEl.innerHTML = `
           <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald); font-weight:700;">💰 순 기대손실 절감액(EV Saved): ${cba.net_expected_value_saved_label} (RODA +${cba.roda_roi_pct}%)</span>
-          <span class="stat-pill">미조치 기대 피해액: ₩${Number(cba.unmitigated_expected_loss_krw).toLocaleString()} → SOAR 방어 후: ₩${Number(cba.soar_mitigated_expected_loss_krw).toLocaleString()}</span>
+          ${evtNote}
           <span class="stat-pill">Shannon 엔트로피: ${uq.shannon_entropy_bits} bits (마진: ${(uq.top1_top2_margin * 100).toFixed(1)}%p)${banditNote}</span>
           <span class="stat-pill" style="border-color:var(--purple); color:#dfb3ff;">⚖️ 파레토 최적 대안(Pareto Frontier): ${paretoCount}종 검증 완료</span>
         `;
@@ -2212,14 +2220,18 @@
 
         const uebaEl = document.getElementById('uebaEntityRiskCards');
         if (uebaEl && kc.ueba_entity_risk) {
+          const compHtml = (kc.compliance_controls || []).map(c =>
+            `<span class="stat-pill" style="font-size:0.67rem; padding:2px 6px; border-color:var(--emerald); color:var(--emerald);">✔ ${c.framework}: ${c.controls} (${c.coverage_pct}%)</span>`
+          ).join('');
           uebaEl.innerHTML =
-            `<div style="font-size:0.72rem; font-weight:700; color:var(--cyan); margin-bottom:5px;">🕵️ UEBA 엔티티 행동 위험 스코어링 (Entity Risk Graph):</div>` +
+            `<div style="font-size:0.72rem; font-weight:700; color:var(--cyan); margin-bottom:5px;">🕵️ UEBA 엔티티 행동 위험 스코어링 &amp; 글로벌 규제 준수(Compliance) 자동 매핑:</div>` +
             kc.ueba_entity_risk.map(u => `
               <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 7px; margin-bottom:4px; border-radius:4px; background:rgba(0,240,255,0.06); font-size:0.71rem;">
                 <span><b>${u.entity_id}</b> <span style="color:var(--text-muted);">(${u.entity_type} · ${u.touched_tiers}개 계층)</span></span>
                 <span style="font-weight:700; color:${u.risk_score >= 85 ? 'var(--red)' : 'var(--amber)'};">Risk ${u.risk_score}/100</span>
               </div>
-            `).join('');
+            `).join('') +
+            (compHtml ? `<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;">${compHtml}</div>` : '');
         }
       }
 
@@ -2244,14 +2256,15 @@
       const cp = ml_forecast.conformal_prediction || {};
       const cps = ml_forecast.change_point_and_spectral || {};
       const dps = ml_forecast.drift_and_proper_scoring || {};
+      const fd = ml_forecast.fractal_dynamics || {};
       document.getElementById('splitSummaryLabel').innerText =
         `Chronological Split: Train ${sp.train_samples}h | Val ${sp.validation_samples}h | Test ${sp.test_samples}h`;
       document.getElementById('stationarityPills').innerHTML = `
         <span class="stat-pill" style="border-color:var(--emerald); color:var(--emerald);">Split-Conformal 95%: ±${cp.q95_radius ?? '--'} (커버리지 ${cp.empirical_coverage_95_pct ?? 95}% / Winkler ${cp.winkler_interval_score ?? '--'})</span>
         <span class="stat-pill" style="border-color:var(--purple); color:#dfb3ff;">CUSUM 레짐 변화점: ${cps.total_change_points ?? 0}건 (Spectral SNR: ${cps.spectral_snr_db ?? '--'} dB)</span>
-        <span class="stat-pill" style="border-color:var(--cyan); color:var(--cyan);">분포 드리프트 PSI: ${dps.psi_score ?? '--'} (${dps.psi_status ?? 'STABLE'}) | Wasserstein: ${dps.wasserstein_distance ?? '--'} | CRPS: ${dps.crps_score ?? '--'}</span>
-        <span class="stat-pill">결측치 감사: ${mv.null_count}건 (${mv.null_percentage}%) 선형 보간</span>
-        <span class="stat-pill">단위근 검정(ADF t): ${st.adf_t_statistic} (DW: ${rd.durbin_watson ?? '--'})</span>
+        <span class="stat-pill" style="border-color:var(--cyan); color:var(--cyan);">드리프트 PSI: ${dps.psi_score ?? '--'} | Wasserstein: ${dps.wasserstein_distance ?? '--'} | CRPS: ${dps.crps_score ?? '--'}</span>
+        <span class="stat-pill" style="border-color:var(--amber); color:var(--amber);">프랙탈 Hurst H: ${fd.hurst_exponent ?? '--'} | Sample Entropy: ${fd.sample_entropy_bits ?? '--'} bits (예측가능성 ${fd.intrinsic_forecastability_pct ?? '--'}%)</span>
+        <span class="stat-pill">결측치 감사: ${mv.null_count}건 (${mv.null_percentage}%) | ADF t: ${st.adf_t_statistic} (DW: ${rd.durbin_watson ?? '--'})</span>
       `;
 
       // If voice command auto-executed SOAR playbook, show in SOAR console
@@ -2351,14 +2364,15 @@
       refreshDialogueMemory();
     }
 
-    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL Decomposition, 2: CUSUM Regime Drift, 3: SHAP Attribution
+    let chartModeIndex = 0; // 0: Forecast + Conformal, 1: STL, 2: CUSUM, 3: SHAP, 4: Jev Pareto & Bandit UCB95
 
     function toggleChartDecompositionMode() {
-      chartModeIndex = (chartModeIndex + 1) % 4;
+      chartModeIndex = (chartModeIndex + 1) % 5;
       const btn = document.getElementById('chartModeBtn');
       if (chartModeIndex === 0) btn.innerText = '📊 추세·계절성·잔차(STL) 분해 보기';
       else if (chartModeIndex === 1) btn.innerText = '🌊 CUSUM 레짐 변화점 & 드리프트 보기';
       else if (chartModeIndex === 2) btn.innerText = '🧬 Shapley(SHAP) 피처 기여도 분석 보기';
+      else if (chartModeIndex === 3) btn.innerText = '⚖️ Jev 파레토 프론티어 & Bandit UCB95 보기';
       else btn.innerText = '📈 시계열 예측 & Conformal 신뢰구간 보기';
       if (currentResponse) {
         renderForecastChart(currentResponse.ml_forecast, currentResponse.anomaly_detection, currentResponse.jev_judgment);
@@ -2493,6 +2507,43 @@
             plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
             scales: {
               x: { ticks: { color: '#cfe9ff', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
+              y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
+            }
+          }
+        });
+        return;
+      }
+
+      if (chartModeIndex === 4 && jev_judgment?.pareto_frontier) {
+        const pf = jev_judgment.pareto_frontier;
+        const arms = jev_judgment.contextual_bandit?.arms || [];
+        forecastChartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: pf.map(p => p.action_code),
+            datasets: [
+              {
+                label: '위험 감소율 (Risk Reduction %)',
+                data: pf.map(p => p.risk_reduction_pct),
+                backgroundColor: 'rgba(0, 255, 157, 0.65)',
+                borderColor: '#00ff9d',
+                borderWidth: 1.5
+              },
+              {
+                label: 'Thompson Bandit UCB95 탐색 상한 (%)',
+                data: pf.map((p, idx) => Number(((arms[idx]?.ucb95_exploration_bound ?? p.jev_probability) * 100).toFixed(1))),
+                backgroundColor: 'rgba(184, 102, 255, 0.65)',
+                borderColor: '#b866ff',
+                borderWidth: 1.5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#cfe9ff', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#cfe9ff', font: { size: 10 } }, grid: { color: 'rgba(0, 240, 255, 0.06)' } },
               y: { ticks: { color: '#7aa2c4', font: { size: 11 } }, grid: { color: 'rgba(0, 240, 255, 0.08)' } }
             }
           }

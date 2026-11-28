@@ -833,6 +833,49 @@ class TimeSeriesMLForecaster:
             ),
         }
 
+        # 11. Rescaled-Range (R/S) Hurst Exponent & Sample Entropy Fractal Dynamics (v7.0)
+        rs_lags = [12, 24, 48, 84]
+        log_tau: List[float] = []
+        log_rs: List[float] = []
+        for tau in rs_lags:
+            if len(series) >= tau:
+                sub = series[-tau:]
+                dev = np.cumsum(sub - np.mean(sub))
+                r_val = float(np.max(dev) - np.min(dev))
+                s_val = float(np.std(sub)) + 1e-9
+                if r_val > 0:
+                    log_tau.append(math.log(tau))
+                    log_rs.append(math.log(r_val / s_val))
+        if len(log_tau) >= 2:
+            cov_h = float(np.mean((np.array(log_tau) - np.mean(log_tau)) * (np.array(log_rs) - np.mean(log_rs))))
+            var_h = float(np.var(log_tau)) + 1e-9
+            hurst_h = round(min(0.98, max(0.05, cov_h / var_h)), 3)
+        else:
+            hurst_h = 0.52
+
+        # Approximate Sample Entropy (m=2, r=0.25*std) on tail 48h
+        r_tol = 0.25 * float(np.std(tail_vals)) + 1e-6
+        m1_matches = 0
+        m2_matches = 0
+        for i_s in range(tail_n - 2):
+            for j_s in range(i_s + 1, tail_n - 2):
+                if max(abs(tail_vals[i_s] - tail_vals[j_s]), abs(tail_vals[i_s + 1] - tail_vals[j_s + 1])) <= r_tol:
+                    m1_matches += 1
+                    if abs(tail_vals[i_s + 2] - tail_vals[j_s + 2]) <= r_tol:
+                        m2_matches += 1
+        samp_en = round(-math.log((m2_matches + 1.0) / (m1_matches + 2.0)), 3)
+        forecastability_idx = round(min(99.0, max(15.0, (1.0 - min(samp_en / 2.2, 0.85)) * 100.0)), 1)
+        fractal_dynamics = {
+            "hurst_exponent": hurst_h,
+            "memory_regime": (
+                "PERSISTENT_LONG_MEMORY (H > 0.55)"
+                if hurst_h > 0.55
+                else ("MEAN_REVERTING_ANTI_PERSISTENT (H < 0.45)" if hurst_h < 0.45 else "BROWNIAN_RANDOM_WALK")
+            ),
+            "sample_entropy_bits": samp_en,
+            "intrinsic_forecastability_pct": forecastability_idx,
+        }
+
         return {
             "metric_label": metric_label,
             "horizon_hours": horizon_hours,
@@ -859,6 +902,7 @@ class TimeSeriesMLForecaster:
             "conformal_prediction": conformal_report,
             "change_point_and_spectral": change_point_and_spectral,
             "drift_and_proper_scoring": drift_and_proper_scoring,
+            "fractal_dynamics": fractal_dynamics,
             "historical_series": historical_series,
             "future_forecast": future_points,
             "seasonal_decomposition": decomp_series,

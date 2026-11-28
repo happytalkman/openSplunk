@@ -2,7 +2,7 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v6.0.0 ("Omni-SIEM & Probabilistic Bandit Sovereign Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
+- **문서 버전**: v7.0.0 ("Quantum-Fractal & eBPF Zero-Trust Apex Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
 - **작성일**: 2026-11-28
 - **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
@@ -205,6 +205,10 @@ flowchart TD
    * **Population Stability Index (PSI), 1D Wasserstein 분포 드리프트 및 Proper Scoring CRPS (`drift_and_proper_scoring`)**: 학습(`Train`) 분포 대비 평가(`Eval`) 분포의 공변량 드리프트(PSI, Wasserstein 거리) 및 확률 분포 예측 오차(Continuous Ranked Probability Score, CRPS)를 실시간 계산합니다.
    * **Beta-Bernoulli Thompson Sampling + UCB95 컨텍스추얼 밴딧 & ECE (`contextual_bandit`)**: 각 SOAR 후보 조치의 사후 베타 분포($\text{Beta}(\alpha_i, \beta_i)$) 평균과 95% 상한 신뢰구간(UCB95), 기대 보정 오차(Expected Calibration Error, ECE)를 산출합니다.
    * **18-타겟 Omni-SIEM / eBPF / IaC 멀티 컴파일러 & OpenAPI 3.1.0 명세 (`GET /api/openapi.json`)**: Microsoft Sentinel `KQL`, CNCF `Falco eBPF` 커널 런타임 보안 룰, `Terraform` Cloudflare Zero-Trust WAF 자동 격리 코드(`.tf`)를 추가하여 총 18개 타겟을 단일 음성 명령으로 동시 컴파일합니다.
+7. **v7.0 "Quantum-Fractal & eBPF Zero-Trust Apex Edition" 고도화**:
+   * **Rescaled-Range (R/S) Hurst 지수($H$) & Sample Entropy 프랙탈 동역학 (`fractal_dynamics`)**: 시계열의 장기 기억성($H > 0.55$) vs 평균 회귀성($H < 0.45$)과 비선형 복잡도(Sample Entropy bits), 본질적 예측 가능성(`intrinsic_forecastability_pct`)을 정량화합니다.
+   * **극단값 이론(EVT Generalized Pareto) 99% Tail-Risk $\text{VaR}_{99}$ / $\text{CVaR}_{99}$ & Kelly 최적 배분 (`tail_risk_evt`)**: 블랙스완 급증 상황에서 상위 1% 극단 꼬리 손실($\text{CVaR}_{99}$)과 SOAR 방어 후 꼬리 위험 감소폭, Kelly Criterion 최적 리소스 배분율(`kelly_allocation_pct`)을 산출합니다.
+   * **21-타겟 Omni-Compiler (Linux XDP/eBPF C 커널 필터, Elastic EQL, K8s Calico GlobalNetworkPolicy 추가) & 글로벌 규제 준수 자동 매핑 (`compliance_controls`)**: NIST CSF 2.0, ISO/IEC 27001:2022, PCI-DSS v4.0, KISA ISMS-P 통제 항목 준수율을 자동 검증합니다.
 
 ---
 

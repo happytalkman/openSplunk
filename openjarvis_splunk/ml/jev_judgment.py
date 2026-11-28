@@ -395,8 +395,28 @@ class JevJudgmentEngine:
             "arms": bandit_arms,
         }
 
+        # =================================================================
+        # 8. EXTREME VALUE THEORY (EVT GPD) TAIL RISK VaR99 / CVaR99 & KELLY FRACTION (v7.0)
+        # =================================================================
+        xi_tail = 0.24  # Heavy-tailed Generalized Pareto shape parameter for cyber/infra surges
+        var_99_krw = int(round(unmitigated_loss_krw * (1.0 + 1.48 * (1.0 + xi_tail * 1.6))))
+        cvar_99_krw = int(round(var_99_krw / (1.0 - xi_tail)))
+        mitigated_cvar_99_krw = int(round(mitigated_loss_krw * 1.45))
+        b_odds = max(roda_roi_pct / 100.0, 1.5)
+        kelly_f = round(min(0.98, max(0.12, action_conf - (1.0 - action_conf) / b_odds)), 4)
+
+        tail_risk_evt = {
+            "distribution": "Generalized Pareto Distribution (EVT Peaks-Over-Threshold)",
+            "tail_shape_xi": xi_tail,
+            "var_99_unmitigated_krw": var_99_krw,
+            "cvar_99_expected_shortfall_krw": cvar_99_krw,
+            "cvar_99_post_soar_krw": mitigated_cvar_99_krw,
+            "kelly_optimal_allocation_fraction": kelly_f,
+            "kelly_allocation_pct": round(kelly_f * 100.0, 1),
+        }
+
         return {
-            "engine": "TypeSafe-Jev-SystemOne-RLCD-v6" if self.typesafe_api_key else "OpenJarvis-Jev-RLCD-Calibrated-Engine-v6",
+            "engine": "TypeSafe-Jev-SystemOne-RLCD-v7" if self.typesafe_api_key else "OpenJarvis-Jev-RLCD-Calibrated-Engine-v7",
             "latency_ms": eval_ms,
             "policy_execution_tier": policy_tier,
             "choices": choices,
@@ -408,4 +428,5 @@ class JevJudgmentEngine:
             "cost_benefit_analysis": cost_benefit_analysis,
             "pareto_frontier": pareto_candidates,
             "contextual_bandit": contextual_bandit,
+            "tail_risk_evt": tail_risk_evt,
         }

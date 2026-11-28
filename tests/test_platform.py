@@ -91,6 +91,12 @@ def test_ml_forecasting_best_practices() -> None:
     assert dps["wasserstein_distance"] >= 0.0
     assert dps["crps_score"] > 0.0
 
+    # 7. v7.0 Rescaled-Range Hurst Exponent & Sample Entropy Fractal Dynamics
+    fd = ml["fractal_dynamics"]
+    assert 0.0 < fd["hurst_exponent"] < 1.0
+    assert fd["sample_entropy_bits"] >= 0.0
+    assert 0.0 < fd["intrinsic_forecastability_pct"] <= 100.0
+
 
 def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     res = jarvis_agent.process_voice_command(
@@ -121,6 +127,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert "contextual_bandit" in jev
     assert len(jev["contextual_bandit"]["arms"]) == 4
     assert 0.0 <= jev["contextual_bandit"]["expected_calibration_error_ece"] <= 1.0
+    evt = jev["tail_risk_evt"]
+    assert evt["cvar_99_expected_shortfall_krw"] > evt["var_99_unmitigated_krw"] > 0
+    assert 0.0 < evt["kelly_optimal_allocation_fraction"] <= 1.0
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -134,6 +143,11 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert "sguild.log" in sguild_res["secops_topology"]["configs"]["syslog_ng_conf"]
     assert "/var/log/auth.log" in sguild_res["secops_topology"]["configs"]["inputs_conf"]
     assert len(sguild_res["secops_kill_chain"]["kill_chain_stages"]) == 5
+    kc = sguild_res["secops_kill_chain"]
+    assert "XDP_DROP" in kc["xdp_ebpf_c"]
+    assert "sequence by source.ip" in kc["elastic_eql"]
+    assert "GlobalNetworkPolicy" in kc["k8s_calico_yaml"]
+    assert len(kc["compliance_controls"]) == 4
 
     # Verify SOAR Automated Playbook Executor & Kali Red-Team 5-Tier Simulator
     from openjarvis_splunk.server import soar_executor

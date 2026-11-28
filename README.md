@@ -102,6 +102,11 @@
 * **Beta-Bernoulli Thompson Sampling + UCB95 컨텍스추얼 밴딧 & ECE (`contextual_bandit`)**: 분석가 피드백과 Jev 확률을 결합한 베이지안 사후 분포($\alpha, \beta$) 및 UCB95 탐색 상한, 기대 보정 오차(ECE)를 산출합니다.
 * **18-타겟 Omni-SIEM / eBPF / IaC 멀티 컴파일러**: **Microsoft Sentinel KQL**, **CNCF Falco eBPF 커널 런타임 룰**, **Terraform Cloudflare WAF 자동 격리 코드(`.tf`)** 를 추가하여 총 18종 타겟을 동시 생성하며, **`GET /api/openapi.json`** (OpenAPI 3.1.0) 명세를 제공합니다.
 
+### 10. v7.0 "Quantum-Fractal & eBPF Zero-Trust Apex Edition" 고도화
+* **Rescaled-Range (R/S) Hurst 지수($H$) & Sample Entropy 프랙탈 복잡도 (`fractal_dynamics`)**: 시계열의 장기 기억 레짐 판별과 본질적 예측 가능성(`%`)을 실시간 산출합니다.
+* **극단값 이론(EVT Generalized Pareto) 99% Tail-Risk ($\text{VaR}_{99}$ / $\text{CVaR}_{99}$) & Kelly 최적 리소스 배분 (`tail_risk_evt`)** + **5모드 차트 (`⚖️ Jev 파레토 프론티어 & Bandit UCB95 보기` 추가)**
+* **21-타겟 Omni-Compiler**: **Linux Kernel XDP/eBPF Wire-Speed 패킷 드롭 C 코드(`XDP_DROP`)**, **Elastic Security EQL 시퀀스 룰**, **Kubernetes Calico Zero-Trust `GlobalNetworkPolicy`** 를 추가하여 총 21종 타겟을 동시 컴파일하며, **NIST CSF 2.0 / ISO 27001 / PCI-DSS v4.0 / KISA ISMS-P** 규제 준수 매트릭스를 자동 매핑합니다.
+
 ---
 
 ## 프로젝트 디렉터리 구조 (Directory Structure)
