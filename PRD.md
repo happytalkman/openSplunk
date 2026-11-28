@@ -2,7 +2,7 @@
 ## 프로젝트명: OPEN.JARVIS × SPLUNK × OPENOBSERVE × JEV SYSTEM-ONE SENTINEL
 **음성 대화 기반 온디바이스 5-Primitive 에이전트 · 5계층 통합 보안 관제(SecOps) · 시계열 ML 예측 · Jev 확률적 판단 및 자율 SOAR 방어 플랫폼**
 
-- **문서 버전**: v7.0.0 ("Quantum-Fractal & eBPF Zero-Trust Apex Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
+- **문서 버전**: v8.0.0 ("Nash Game-Theoretic & 24-Target Autonomous Cyber-Sovereign Edition" — On-Device FastAPI & Cloudflare Edge Dual Runtime)
 - **작성일**: 2026-11-28
 - **라이브 프로덕션 도메인**: **https://splunk.weaid.ai** (`openjarvis-splunk-sentinel` Cloudflare Worker + SQLite Durable Object `SentinelStateDO` + `weaid.ai` Custom Domain DNS)
 - **참조 아키텍처**:
@@ -209,6 +209,10 @@ flowchart TD
    * **Rescaled-Range (R/S) Hurst 지수($H$) & Sample Entropy 프랙탈 동역학 (`fractal_dynamics`)**: 시계열의 장기 기억성($H > 0.55$) vs 평균 회귀성($H < 0.45$)과 비선형 복잡도(Sample Entropy bits), 본질적 예측 가능성(`intrinsic_forecastability_pct`)을 정량화합니다.
    * **극단값 이론(EVT Generalized Pareto) 99% Tail-Risk $\text{VaR}_{99}$ / $\text{CVaR}_{99}$ & Kelly 최적 배분 (`tail_risk_evt`)**: 블랙스완 급증 상황에서 상위 1% 극단 꼬리 손실($\text{CVaR}_{99}$)과 SOAR 방어 후 꼬리 위험 감소폭, Kelly Criterion 최적 리소스 배분율(`kelly_allocation_pct`)을 산출합니다.
    * **21-타겟 Omni-Compiler (Linux XDP/eBPF C 커널 필터, Elastic EQL, K8s Calico GlobalNetworkPolicy 추가) & 글로벌 규제 준수 자동 매핑 (`compliance_controls`)**: NIST CSF 2.0, ISO/IEC 27001:2022, PCI-DSS v4.0, KISA ISMS-P 통제 항목 준수율을 자동 검증합니다.
+8. **v8.0 "Nash Game-Theoretic & 24-Target Autonomous Cyber-Sovereign Edition" 고도화**:
+   * **Discrete Fourier 스펙트럼 피리오도그램 (`periodogram_bins`) & 6-모드 인터랙티브 차트**: 후보 주기(`168h, 84h, 48h, 24h, 12h, 8h, 6h, 4h`)별 스펙트럼 파워 밀도를 추출하고 6번째 차트 뷰(**`📡 FFT 스펙트럼 피리오도그램(주파수 파워) 보기`**)로 시각화합니다.
+   * **Stackelberg / Nash 제로섬 미니맥스 사이버 방어 게임 균형 (`game_theoretic_equilibrium`)**: 공격자 전술 혼합 전략(`T1046, T1190, T1110, T1505`)과 방어자 리더 혼합 전략 간의 미니맥스 생존율(`minimax_defense_survival_pct`) 및 Nash 후회 상한(`nash_regret_bound`)을 계산합니다.
+   * **MITRE D3FEND 방어 카운터메저 온톨로지 (`d3fend_countermeasures`) & 24-타겟 Omni-Compiler**: 각 ATT&CK 공격 기법에 대응하는 MITRE D3FEND 방어 기법(`D3-NTA, D3-ITF, D3-PSA, D3-AL, D3-ALF`)을 자동 매핑하며, **OCSF v1.1.0 Detection Finding (JSON)**, **Ansible SOAR 자동 격리 플레이북 (YAML)**, **AWS Cedar Zero-Trust Policy-as-Code**를 추가하여 총 24종 타겟을 동시 생성합니다.
 
 ---
 

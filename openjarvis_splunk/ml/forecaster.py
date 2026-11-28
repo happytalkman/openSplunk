@@ -777,13 +777,34 @@ class TimeSeriesMLForecaster:
                 s_pos *= 0.35
                 s_neg *= 0.35
 
-        # Spectral SNR (dB) between Seasonal+Trend Signal and Residual Noise
+        # Spectral SNR (dB) & Discrete Fourier Periodogram across candidate harmonic periods (v8.0)
         sig_power = float(np.mean((series - np.mean(series)) ** 2)) + 1e-9
         noise_power = float(np.mean(oos_residuals**2)) + 1e-9
         snr_db = round(10.0 * math.log10(max(sig_power / noise_power, 1.01)), 2)
 
+        centered_sig = series - np.mean(series)
+        n_sig = len(centered_sig)
+        candidate_periods = [168, 84, 48, 24, 12, 8, 6, 4]
+        periodogram_bins: List[Dict[str, Any]] = []
+        t_idx = np.arange(n_sig, dtype=float)
+        for per in candidate_periods:
+            omega = 2.0 * math.pi / per
+            re_c = float(np.sum(centered_sig * np.cos(omega * t_idx)))
+            im_c = float(np.sum(centered_sig * np.sin(omega * t_idx)))
+            pwr = (re_c**2 + im_c**2) / max(n_sig, 1)
+            periodogram_bins.append(
+                {
+                    "period_label": f"{per}h 주기",
+                    "period_hours": per,
+                    "spectral_power": round(pwr, 2),
+                }
+            )
+        max_pwr = max((b["spectral_power"] for b in periodogram_bins), default=1.0) or 1.0
+        for b in periodogram_bins:
+            b["normalized_power_pct"] = round((b["spectral_power"] / max_pwr) * 100.0, 1)
+
         change_point_and_spectral = {
-            "algorithm": "Two-Sided Tabular CUSUM (Page-Hinkley Drift Detector) + FFT Spectral SNR",
+            "algorithm": "Two-Sided Tabular CUSUM (Page-Hinkley Drift Detector) + FFT Spectral Periodogram",
             "drift_allowance_k": k_drift,
             "decision_threshold_h": h_thresh,
             "total_change_points": len(change_points),
@@ -791,6 +812,7 @@ class TimeSeriesMLForecaster:
             "cusum_series": cusum_series,
             "dominant_periods_hours": [24, 12],
             "spectral_snr_db": snr_db,
+            "periodogram_bins": periodogram_bins,
             "regime_shift_active": len(change_points) > 0,
         }
 

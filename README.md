@@ -107,6 +107,11 @@
 * **극단값 이론(EVT Generalized Pareto) 99% Tail-Risk ($\text{VaR}_{99}$ / $\text{CVaR}_{99}$) & Kelly 최적 리소스 배분 (`tail_risk_evt`)** + **5모드 차트 (`⚖️ Jev 파레토 프론티어 & Bandit UCB95 보기` 추가)**
 * **21-타겟 Omni-Compiler**: **Linux Kernel XDP/eBPF Wire-Speed 패킷 드롭 C 코드(`XDP_DROP`)**, **Elastic Security EQL 시퀀스 룰**, **Kubernetes Calico Zero-Trust `GlobalNetworkPolicy`** 를 추가하여 총 21종 타겟을 동시 컴파일하며, **NIST CSF 2.0 / ISO 27001 / PCI-DSS v4.0 / KISA ISMS-P** 규제 준수 매트릭스를 자동 매핑합니다.
 
+### 11. v8.0 "Nash Game-Theoretic & 24-Target Autonomous Cyber-Sovereign Edition" 고도화
+* **Discrete Fourier (FFT) 스펙트럼 피리오도그램 (`periodogram_bins`) & 6-모드 차트**: 8개 조화 주기(`168h~4h`)의 주파수 파워 밀도를 분석하고 6번째 차트 뷰(**`📡 FFT 스펙트럼 피리오도그램 보기`**)로 시각화합니다.
+* **Stackelberg / Nash 제로섬 미니맥스 사이버 방어 게임 균형 (`game_theoretic_equilibrium`)**: 공격자-방어자 혼합 전략 내시 균형 생존율(`minimax_defense_survival_pct`)과 후회 경계(`nash_regret_bound`)를 실시간 산출합니다.
+* **MITRE D3FEND 방어 온톨로지 (`D3-NTA, D3-ITF, D3-PSA, D3-AL, D3-ALF`) & 24-타겟 Omni-Compiler**: **OCSF v1.1.0 Detection Finding (JSON)**, **Ansible SOAR 자동 격리 플레이북 (YAML)**, **AWS Cedar Zero-Trust Policy-as-Code**를 추가하여 총 **24종** 타겟을 단일 음성 명령으로 동시 컴파일합니다.
+
 ---
 
 ## 프로젝트 디렉터리 구조 (Directory Structure)

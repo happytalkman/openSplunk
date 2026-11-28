@@ -91,11 +91,13 @@ def test_ml_forecasting_best_practices() -> None:
     assert dps["wasserstein_distance"] >= 0.0
     assert dps["crps_score"] > 0.0
 
-    # 7. v7.0 Rescaled-Range Hurst Exponent & Sample Entropy Fractal Dynamics
+    # 7. v7.0 Rescaled-Range Hurst Exponent & Sample Entropy Fractal Dynamics + v8.0 FFT Periodogram
     fd = ml["fractal_dynamics"]
     assert 0.0 < fd["hurst_exponent"] < 1.0
     assert fd["sample_entropy_bits"] >= 0.0
     assert 0.0 < fd["intrinsic_forecastability_pct"] <= 100.0
+    assert len(cps["periodogram_bins"]) == 8
+    assert cps["periodogram_bins"][3]["period_hours"] == 24
 
 
 def test_realtime_anomaly_detection_and_voice_briefing() -> None:
@@ -130,6 +132,9 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     evt = jev["tail_risk_evt"]
     assert evt["cvar_99_expected_shortfall_krw"] > evt["var_99_unmitigated_krw"] > 0
     assert 0.0 < evt["kelly_optimal_allocation_fraction"] <= 1.0
+    gte = jev["game_theoretic_equilibrium"]
+    assert gte["minimax_defense_survival_pct"] > 0.0
+    assert len(gte["attacker_best_response_mixed"]) == 4
 
     # Verify realagin.tistory.com/38 5-Tier Integrated Security Log Architecture (pfSense, IPS, Sguild IDS, auth.log, Nginx)
     sguild_res = jarvis_agent.process_voice_command(
@@ -148,6 +153,10 @@ def test_realtime_anomaly_detection_and_voice_briefing() -> None:
     assert "sequence by source.ip" in kc["elastic_eql"]
     assert "GlobalNetworkPolicy" in kc["k8s_calico_yaml"]
     assert len(kc["compliance_controls"]) == 4
+    assert len(kc["d3fend_countermeasures"]) == 5
+    assert kc["ocsf_event"]["class_uid"] == 2004
+    assert "fail2ban-client" in kc["ansible_playbook_yaml"]
+    assert "forbid" in kc["cedar_policy"]
 
     # Verify SOAR Automated Playbook Executor & Kali Red-Team 5-Tier Simulator
     from openjarvis_splunk.server import soar_executor

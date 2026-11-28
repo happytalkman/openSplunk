@@ -825,6 +825,68 @@ spec:
     { framework: "KISA ISMS-P", controls: "2.9.4 (로그 및 접속기록 관리), 2.10.2 (침입탐지/차단)", status: "COMPLIANT_VERIFIED", coverage_pct: 100.0 },
   ];
 
+  const d3fendCountermeasures = [
+    { attck_id: "T1046", d3fend_id: "D3-NTA", technique: "Network Traffic Analysis (pfSense filterlog)", tactic: "Detect" },
+    { attck_id: "T1190", d3fend_id: "D3-ITF", technique: "Inbound Traffic Filtering (Suricata IPS / XDP Drop)", tactic: "Isolate" },
+    { attck_id: "T1059", d3fend_id: "D3-PSA", technique: "Process Spawn Analysis (Sguild IDS / Falco eBPF)", tactic: "Detect" },
+    { attck_id: "T1110.001", d3fend_id: "D3-AL", technique: "Account Locking (Linux auth.log Fail2Ban)", tactic: "Isolate" },
+    { attck_id: "T1505.003", d3fend_id: "D3-ALF", technique: "Application Layer Filtering (ModSecurity CRS Rule 942100)", tactic: "Harden" },
+  ];
+
+  const ocsfEvent = {
+    class_uid: 2004,
+    class_name: "Detection Finding",
+    category_uid: 2,
+    category_name: "Findings",
+    severity_id: 5,
+    severity: "Critical",
+    activity_id: 1,
+    activity_name: "Create",
+    time: nowIso,
+    metadata: {
+      version: "1.1.0",
+      product: { name: "OpenJarvis x Splunk x OpenObserve x Jev Sentinel", vendor_name: "OpenJarvis" },
+    },
+    src_endpoint: { ip: cleanIp },
+    dst_endpoint: { ip: "192.168.10.80", hostname: "ubuntu-web-dmz-01" },
+    attacks: [
+      { tactic: { name: "Initial Access", uid: "TA0001" }, technique: { name: "Exploit Public-Facing Application", uid: "T1190" } },
+      { tactic: { name: "Credential Access", uid: "TA0006" }, technique: { name: "Brute Force", uid: "T1110.001" } },
+    ],
+  };
+
+  const ansiblePlaybookYaml = `# Ansible Automated SOAR Incident Remediation Playbook (v8.0)
+- name: OpenJarvis Jev System-One 5-Tier Autonomous Quarantine Playbook
+  hosts: dmz_secops_cluster
+  become: true
+  vars:
+    attacker_ip: "${cleanIp}"
+  tasks:
+    - name: 1. Block Attacker IP on Linux Host via UFW / Fail2Ban
+      ansible.builtin.command: "fail2ban-client set sshd banip {{ attacker_ip }}"
+    - name: 2. Elevate Nginx ModSecurity WAF Paranoia Level to 3
+      ansible.builtin.replace:
+        path: /etc/nginx/modsec/crs-setup.conf
+        regexp: 'tx.paranoia_level=1'
+        replace: 'tx.paranoia_level=3'
+    - name: 3. Reload Nginx & Splunk Universal Forwarder
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: reloaded
+      loop: [nginx, splunkforwarder]`;
+
+  const cedarPolicy = `// AWS Cedar Zero-Trust Policy-as-Code — Autonomous SOAR Quarantine (v8.0)
+forbid (
+    principal,
+    action,
+    resource
+)
+when {
+    context.src_ip == ip("${cleanIp}") ||
+    context.jev_operational_severity >= 7 ||
+    context.touched_secops_tiers >= 3
+};`;
+
   return {
     architecture_ref: "realagin.tistory.com/38",
     attacker_ip: attackerIp,
@@ -842,6 +904,10 @@ spec:
     xdp_ebpf_c: xdpEbpfC,
     elastic_eql: elasticEql,
     k8s_calico_yaml: k8sCalicoYaml,
+    ocsf_event: ocsfEvent,
+    ansible_playbook_yaml: ansiblePlaybookYaml,
+    cedar_policy: cedarPolicy,
+    d3fend_countermeasures: d3fendCountermeasures,
     compliance_controls: complianceControls,
     ueba_entity_risk: uebaEntityRisk,
     threat_metrics: threatMetrics,
